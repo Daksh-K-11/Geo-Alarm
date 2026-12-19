@@ -32,6 +32,9 @@ abstract class Alarm with _$Alarm {
     @Default('assets/sounds/classic.mp3') String? ringtonePath,
     @Default('Classic') String ringtoneName,
     @Default(VibrationPreset.long) VibrationPreset vibrationPreset,
+
+    /// With earphones connected, ring only in them; otherwise out loud.
+    @Default(false) bool ringInEarphones,
     @Default(AlarmState.idle) AlarmState state,
     required DateTime createdAt,
     DateTime? lastTriggeredAt,

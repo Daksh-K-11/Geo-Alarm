@@ -94,6 +94,10 @@ class Alarms extends Table {
   RealColumn get snoozeTargetMetres => real().nullable()();
   RealColumn get ringDistanceMetres => real().nullable()();
 
+  // v5.
+  BoolColumn get ringInEarphones =>
+      boolean().withDefault(const Constant(false))();
+
   IntColumn get scheduleType => integer()
       .map(
         const SafeEnumConverter<ScheduleType>(
@@ -180,7 +184,7 @@ class AppDatabase extends _$AppDatabase {
   static const AppLogger _log = AppLogger('AppDatabase');
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -229,6 +233,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.addColumn(settingsTable, settingsTable.onboardingDone);
+          }
+          if (from < 5) {
+            await m.addColumn(alarms, alarms.ringInEarphones);
           }
         },
         beforeOpen: (OpeningDetails details) async {

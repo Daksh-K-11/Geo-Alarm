@@ -520,3 +520,20 @@ android {
     }
 }
 ```
+
+### Earphones-only ringing
+
+Per alarm (`Alarm.ringInEarphones`, DB v5). Android plays `USAGE_ALARM` audio
+through the loudspeaker even with earphones connected, so `AudioService`
+picks a route at ring time (`AudioService.routeFor`):
+
+* earphones only + a personal output connected (wired, Bluetooth A2DP/SCO,
+  USB headset, BLE headset, hearing aid) → `USAGE_MEDIA`, which Android routes
+  to the earphones alone; media volume lifted to at least 40 % if lower
+  (restored after), and a ~6 s fade-in;
+* otherwise → the loud alarm stream, as before.
+
+The player never pauses itself (`handleInterruptions: false`): earphones
+pulled out mid-ring ("becoming noisy") restarts the ring on the loud route.
+Bluetooth outputs cannot be told apart from car stereos / speakers without
+the `BLUETOOTH_CONNECT` permission; those are loud anyway.

@@ -263,7 +263,7 @@ void main() {
     });
   });
 
-  group('Database upgrade v2 -> v3 (existing installs)', () {
+  group('Database upgrade v2 -> latest (existing installs)', () {
     test('keeps alarms, adds snooze defaults, points old tones at new files',
         () async {
       final AppDatabase db = AppDatabase.forTesting(
@@ -297,6 +297,7 @@ void main() {
       expect(old.ringtonePath, 'assets/sounds/radar.wav');
       expect(old.snoozeFraction, AppConstants.defaultSnoozeFraction);
       expect(old.snoozeTargetMetres, isNull);
+      expect(old.ringInEarphones, isFalse); // v5 column, default off
       expect(
         (await repo.getById('classic'))!.ringtonePath,
         'assets/sounds/classic.mp3',
@@ -307,11 +308,17 @@ void main() {
       expect(settings.locationDisclosureAccepted, isFalse);
 
       // And the new fields round-trip.
-      await repo
-          .save(old.copyWith(snoozeTargetMetres: 250, snoozeFraction: 0.25));
+      await repo.save(
+        old.copyWith(
+          snoozeTargetMetres: 250,
+          snoozeFraction: 0.25,
+          ringInEarphones: true,
+        ),
+      );
       final Alarm back = (await repo.getById('old'))!;
       expect(back.snoozeTargetMetres, 250);
       expect(back.snoozeFraction, 0.25);
+      expect(back.ringInEarphones, isTrue);
     });
   });
 

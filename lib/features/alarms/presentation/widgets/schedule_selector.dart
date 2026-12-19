@@ -210,42 +210,22 @@ class ScheduleSelector extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Container(height: 1, color: s.hairline),
-        const SizedBox(height: 8),
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'Only at certain hours',
-                    style: s.sans(15.5, weight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    alarm.hasTimeWindow
-                        ? 'Quiet outside the window'
-                        : 'Any time of day',
-                    style:
-                        s.sans(13, weight: FontWeight.w400, color: s.inkMuted),
-                  ),
-                ],
-              ),
+        SwitchRow(
+          title: 'Only at certain hours',
+          subtitle: alarm.hasTimeWindow
+              ? 'Quiet outside the window'
+              : 'Any time of day',
+          value: alarm.hasTimeWindow,
+          last: true,
+          onChanged: (bool on) => onChanged(
+            alarm.copyWith(
+              hasTimeWindow: on,
+              startTimeHour: on ? (alarm.startTimeHour ?? 9) : null,
+              startTimeMinute: on ? (alarm.startTimeMinute ?? 0) : null,
+              endTimeHour: on ? (alarm.endTimeHour ?? 17) : null,
+              endTimeMinute: on ? (alarm.endTimeMinute ?? 0) : null,
             ),
-            PillSwitch(
-              value: alarm.hasTimeWindow,
-              semanticLabel: 'Only ring between set hours',
-              onChanged: (bool on) => onChanged(
-                alarm.copyWith(
-                  hasTimeWindow: on,
-                  startTimeHour: on ? (alarm.startTimeHour ?? 9) : null,
-                  startTimeMinute: on ? (alarm.startTimeMinute ?? 0) : null,
-                  endTimeHour: on ? (alarm.endTimeHour ?? 17) : null,
-                  endTimeMinute: on ? (alarm.endTimeMinute ?? 0) : null,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
         AnimatedSize(
           duration: Survey.medium,

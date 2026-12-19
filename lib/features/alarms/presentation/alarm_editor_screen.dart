@@ -504,6 +504,25 @@ class _AlarmEditorScreenState extends ConsumerState<AlarmEditorScreen> {
                           );
                         },
                       ),
+                      if (draft.ringtoneSource !=
+                          alarm.RingtoneSource.none) ...<Widget>[
+                        const SizedBox(height: 6),
+                        SwitchRow(
+                          title: 'Earphones only',
+                          subtitle: draft.ringInEarphones
+                              ? 'With earphones in, only you hear it. '
+                                  'Without them, it rings out loud.'
+                              : 'Rings out loud, even with earphones in.',
+                          value: draft.ringInEarphones,
+                          last: true,
+                          onChanged: (bool on) async {
+                            await _stopPreview();
+                            _update(
+                              (Alarm a) => a.copyWith(ringInEarphones: on),
+                            );
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 36),
                       const SectionLabel('Haptics', index: 5),
                       const SizedBox(height: 16),

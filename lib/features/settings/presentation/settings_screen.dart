@@ -82,7 +82,7 @@ class SettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 36),
                     const SectionLabel('Alarm behaviour', index: 3),
                     const SizedBox(height: 6),
-                    _SwitchRow(
+                    SwitchRow(
                       title: 'Ring through silent mode',
                       subtitle:
                           'Uses the alarm volume even when the phone is silenced.',
@@ -90,7 +90,7 @@ class SettingsScreen extends ConsumerWidget {
                       onChanged: (bool v) =>
                           controller.setOverrideSilentMode(value: v),
                     ),
-                    _SwitchRow(
+                    SwitchRow(
                       title: 'Wake the screen',
                       subtitle:
                           'Turns the display on and shows the alarm over the lock screen.',
@@ -98,7 +98,7 @@ class SettingsScreen extends ConsumerWidget {
                       onChanged: (bool v) =>
                           controller.setWakeScreenOnAlarm(value: v),
                     ),
-                    _SwitchRow(
+                    SwitchRow(
                       title: 'Online place search',
                       subtitle:
                           'Search with Google. When off, tap the map or paste coordinates; '
@@ -434,58 +434,6 @@ class _CheckRow extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-    this.last = false,
-  });
-
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    final Survey s = Survey.of(context);
-    return MergeSemantics(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          border: last ? null : Border(bottom: BorderSide(color: s.hairline)),
-        ),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(title, style: s.sans(16, weight: FontWeight.w600)),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: s.sans(
-                      13,
-                      weight: FontWeight.w400,
-                      color: s.inkMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            PillSwitch(value: value, onChanged: onChanged),
-          ],
-        ),
       ),
     );
   }

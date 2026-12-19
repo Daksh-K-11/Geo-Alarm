@@ -448,3 +448,57 @@ class RailSelector<T> extends StatelessWidget {
     );
   }
 }
+
+/// A setting: title, one line of explanation, and a [PillSwitch].
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+    this.last = false,
+    super.key,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final Survey s = Survey.of(context);
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: last ? null : Border(bottom: BorderSide(color: s.hairline)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(title, style: s.sans(16, weight: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: s.sans(
+                      13,
+                      weight: FontWeight.w400,
+                      color: s.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            PillSwitch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
+    );
+  }
+}

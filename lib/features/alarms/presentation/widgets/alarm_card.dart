@@ -220,7 +220,9 @@ class AlarmCard extends StatelessWidget {
                           MetaItem(
                             icon: alarm.ringtoneSource == RingtoneSource.none
                                 ? Icons.volume_off_rounded
-                                : Icons.graphic_eq_rounded,
+                                : alarm.ringInEarphones
+                                    ? Icons.headphones_rounded
+                                    : Icons.graphic_eq_rounded,
                             label: alarm.ringtoneSource == RingtoneSource.none
                                 ? 'Silent'
                                 : alarm.ringtoneName,

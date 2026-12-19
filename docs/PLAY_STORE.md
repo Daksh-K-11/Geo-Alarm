@@ -120,6 +120,7 @@ BUILT FOR REAL TRIPS
 • Smart tracking that saves battery far away and gets precise near your stop.
 • Schedules: once, on a date, or on chosen days, with optional time windows.
 • Five alarm sounds, vibration patterns, rings through silent mode.
+• Earphones only: ring just in your earphones when they are connected.
 • Stop or snooze right from the notification.
 • Paper and Night themes. Works on phones and tablets, in any orientation.
 

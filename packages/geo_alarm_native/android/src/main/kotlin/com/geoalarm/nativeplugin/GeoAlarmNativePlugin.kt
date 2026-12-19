@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
@@ -63,6 +64,7 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
 
         const val PREFS = "geo_alarm_native"
         const val KEY_PREVIOUS_ALARM_VOLUME = "previous_alarm_volume"
+        const val KEY_PREVIOUS_MEDIA_VOLUME = "previous_media_volume"
         const val MAPS_KEY_META = "com.google.android.geo.API_KEY"
 
         private val lock = Any()
@@ -164,11 +166,20 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                     result.success(null)
                 }
                 "restoreAlarmVolume" -> {
-                    restoreAlarmVolume()
+                    restoreVolumes()
                     result.success(null)
                 }
                 "setVolumeControlStreamToAlarm" -> {
                     activity?.volumeControlStream = AudioManager.STREAM_ALARM
+                    result.success(null)
+                }
+                "setVolumeControlStreamToMedia" -> {
+                    activity?.volumeControlStream = AudioManager.STREAM_MUSIC
+                    result.success(null)
+                }
+                "isHeadsetConnected" -> result.success(isHeadsetConnected())
+                "ensureMediaVolume" -> {
+                    ensureMediaVolume(call.argument<Double>("minFraction") ?: 0.4)
                     result.success(null)
                 }
                 "resetVolumeControlStream" -> {
@@ -450,34 +461,75 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
      * field) so it is restored correctly even if a different engine — or a
      * fresh process after a crash — performs the restore.
      */
-    private fun maximiseAlarmVolume() {
+    private fun maximiseAlarmVolume() =
+        raiseStreamVolume(AudioManager.STREAM_ALARM, KEY_PREVIOUS_ALARM_VOLUME, 1.0)
+
+    /**
+     * Earphone ringing plays on the media stream. If its volume is so low
+     * the alarm could go unheard, lift it to [minFraction] of maximum (never
+     * higher: these are earphones, and 0.4 stays under Android's hearing
+     * safety threshold), remembering the old level for [restoreVolumes].
+     */
+    private fun ensureMediaVolume(minFraction: Double) =
+        raiseStreamVolume(AudioManager.STREAM_MUSIC, KEY_PREVIOUS_MEDIA_VOLUME, minFraction)
+
+    /** Puts back every volume an alarm changed (alarm and media streams). */
+    private fun restoreVolumes() {
+        restoreStreamVolume(AudioManager.STREAM_ALARM, KEY_PREVIOUS_ALARM_VOLUME)
+        restoreStreamVolume(AudioManager.STREAM_MUSIC, KEY_PREVIOUS_MEDIA_VOLUME)
+    }
+
+    /** Raises [stream] to at least [fraction] of its maximum, saving the old level. */
+    private fun raiseStreamVolume(stream: Int, key: String, fraction: Double) {
         synchronized(lock) {
             val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val max = audio.getStreamMaxVolume(stream)
+            val target = kotlin.math.ceil(max * fraction).toInt().coerceIn(1, max)
+            val current = audio.getStreamVolume(stream)
+            if (current >= target) return
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (!prefs.contains(KEY_PREVIOUS_ALARM_VOLUME)) {
-                prefs.edit()
-                    .putInt(KEY_PREVIOUS_ALARM_VOLUME, audio.getStreamVolume(AudioManager.STREAM_ALARM))
-                    .commit()
-            }
-            audio.setStreamVolume(
-                AudioManager.STREAM_ALARM,
-                audio.getStreamMaxVolume(AudioManager.STREAM_ALARM),
-                0
-            )
+            if (!prefs.contains(key)) prefs.edit().putInt(key, current).commit()
+            audio.setStreamVolume(stream, target, 0)
         }
     }
 
-    private fun restoreAlarmVolume() {
+    private fun restoreStreamVolume(stream: Int, key: String) {
         synchronized(lock) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (!prefs.contains(KEY_PREVIOUS_ALARM_VOLUME)) return
-            val previous = prefs.getInt(KEY_PREVIOUS_ALARM_VOLUME, -1)
+            if (!prefs.contains(key)) return
+            val previous = prefs.getInt(key, -1)
             if (previous >= 0) {
                 val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                audio.setStreamVolume(AudioManager.STREAM_ALARM, previous, 0)
+                audio.setStreamVolume(stream, previous, 0)
             }
-            prefs.edit().remove(KEY_PREVIOUS_ALARM_VOLUME).commit()
+            prefs.edit().remove(key).commit()
         }
+    }
+
+    /**
+     * Something personal to listen through is connected: wired earphones or
+     * headphones, a Bluetooth headset or earbuds, a USB headset, a hearing
+     * aid. (Bluetooth audio cannot be told apart from a car stereo or speaker
+     * without an extra permission; those are loud anyway.)
+     */
+    private fun isHeadsetConnected(): Boolean {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val personal = mutableSetOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            personal += AudioDeviceInfo.TYPE_USB_HEADSET
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            personal += AudioDeviceInfo.TYPE_HEARING_AID
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            personal += AudioDeviceInfo.TYPE_BLE_HEADSET
+        }
+        return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in personal }
     }
 
     /**

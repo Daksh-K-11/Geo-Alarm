@@ -13,7 +13,7 @@
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white">
   <img alt="Dart" src="https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white">
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-178%20passing-4C7A24">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-182%20passing-4C7A24">
   <img alt="Privacy" src="https://img.shields.io/badge/location-never%20leaves%20the%20phone-E0451A">
 </p>
 
@@ -71,6 +71,10 @@ every few seconds** as you close in.
   search), paste coordinates offline, or just tap the map.
 - **Original sounds**: Radar, Siren and Chime are synthesised from code
   (seamless loops, no licences), plus Classic, your own file, or vibration only.
+- **Earphones only** (per alarm): with earphones or a headset connected the
+  alarm plays only in them, fading in at a safe volume; unplug them mid-ring
+  and it switches to the loud alarm instantly. Without earphones it rings
+  normally.
 - **Ring limit:** an unanswered alarm stops after 1 to 30 minutes and leaves a
   "Missed" notice, so a forgotten phone never rings until its battery dies.
 - **Paper and Night themes**, built to work on small phones, tablets, and in
@@ -179,7 +183,7 @@ docs/            architecture, Play Store guide, privacy policy, terms
 
 ## Quality
 
-- **178 tests**: geofence and snooze rules, the tracking planner, the
+- **182 tests**: geofence and snooze rules, the tracking planner, the
   database upgrades (real v2 databases), place-search parsing, gesture tests for
   the radius dial, and every main screen rendered on a 320 dp phone with 130 %
   text, a phone in landscape, and tablets in both orientations, in both themes.

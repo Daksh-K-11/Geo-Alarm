@@ -90,7 +90,24 @@ class GeoAlarmNative {
   /// Raises `STREAM_ALARM` to maximum, remembering the previous value.
   static Future<void> maximiseAlarmVolume() => _invoke('maximiseAlarmVolume');
 
+  /// Puts back every volume the alarm changed (alarm stream, and the media
+  /// stream raised for earphone ringing).
   static Future<void> restoreAlarmVolume() => _invoke('restoreAlarmVolume');
+
+  /// Earphones, a headset or a hearing aid are connected for output.
+  static Future<bool> isHeadsetConnected() async =>
+      await _invokeResult<bool>('isHeadsetConnected') ?? false;
+
+  /// Lifts the media volume to at least [minFraction] of maximum if it is
+  /// lower (restored by [restoreAlarmVolume]).
+  static Future<void> ensureMediaVolume({double minFraction = 0.4}) => _invoke(
+        'ensureMediaVolume',
+        <String, dynamic>{'minFraction': minFraction},
+      );
+
+  /// Directs hardware volume buttons to the media stream (earphone ringing).
+  static Future<void> setVolumeControlStreamToMedia() =>
+      _invoke('setVolumeControlStreamToMedia');
 
   /// Directs hardware volume buttons to adjust STREAM_ALARM.
   static Future<void> setVolumeControlStreamToAlarm() =>
