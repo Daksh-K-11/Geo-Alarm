@@ -1,0 +1,166 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Map tiles (Google Maps SDK) and place search (Google Places API). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Location: foreground + background (Allow all the time). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
+    <!-- Foreground service (Android 14 requires the typed permission too). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <!-- Alarm behaviour. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
+
+    <!-- Survive Doze; the user must approve this one explicitly. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Restart monitoring after a reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!--
+        No storage permissions: custom ringtones are picked through the system
+        file picker (Storage Access Framework), which needs none. The previous
+        READ_MEDIA_AUDIO / READ_EXTERNAL_STORAGE / DISABLE_KEYGUARD
+        declarations were never used at runtime and only widened the app's
+        permission surface.
+    -->
+
+    <application
+        android:label="Geo Alarm"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true">
+
+        <!--
+            Google Maps SDK key. The value is injected at build time from
+            android/local.properties (MAPS_API_KEY=...), which is git-ignored,
+            so the key never lands in source control. Restrict the key in the
+            Google Cloud console to this package + signing SHA-1 (see README).
+        -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
+
+        <!--
+            singleInstance lets the full screen intent bring the ringing alarm
+            to the front. Showing over the lock screen is deliberately NOT
+            declared here: MainActivity switches it on only for alarm launches,
+            so the rest of the app (saved places) is never visible on a locked
+            phone.
+        -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="false"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+
+        <!--
+            The foreground monitoring service (provided by
+            flutter_background_service).
+
+            stopWithTask="false" keeps monitoring alive after the user swipes
+            the app away from Recents. exported="false": only this app may
+            start or bind it (the plugin declares it exported by default).
+        -->
+        <service
+            android:name="id.flutter.flutter_background_service.BackgroundService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="location"
+            tools:replace="android:exported,android:stopWithTask,android:foregroundServiceType" />
+
+        <!--
+            Restores monitoring after a reboot or an app update. System
+            broadcasts are delivered to non-exported receivers, so no other app
+            can trigger it.
+        -->
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="false"
+            android:directBootAware="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+            flutter_background_service ships these receivers as exported, which
+            would let ANY installed app start our location service. They are
+            only ever triggered by the system or by the plugin's own explicit
+            PendingIntents, so they are locked down here.
+        -->
+        <receiver
+            android:name="id.flutter.flutter_background_service.WatchdogReceiver"
+            android:exported="false"
+            tools:replace="android:exported" />
+        <receiver
+            android:name="id.flutter.flutter_background_service.BootReceiver"
+            android:exported="false"
+            tools:replace="android:exported" />
+
+        <!--
+            Required by flutter_local_notifications for action buttons that do
+            not open the UI ("Snooze for 2 hrs" on the location warning).
+            Without it that button silently did nothing.
+        -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false" />
+    </application>
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+        <!-- url_launcher (Android 11+ package visibility): the legal pages open
+             Google's terms / privacy pages in the browser, and "Contact"
+             opens the mail app. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+    </queries>
+</manifest>

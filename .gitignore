@@ -1,0 +1,29 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+*.g.dart
+*.freezed.dart
+.idea/
+*.iml
+
+# Secrets - NEVER commit these
+android/local.properties
+android/key.properties
+**/*.jks
+**/*.keystore
+
+# Tool caches (contain local paths)
+.flutter-plugins
+.flutter-plugins-dependencies
+android/.kotlin/
+android/app/.cxx/
+*.log
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Debug symbols from --split-debug-info (upload to Play, do not commit)
+build-symbols/

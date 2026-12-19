@@ -1,0 +1,19 @@
+name: geo_alarm_native
+description: Native Android glue for Geo Alarm (wake lock, alarm stream, system ringtone, OEM settings).
+version: 1.0.0
+publish_to: "none"
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.geoalarm.nativeplugin
+        pluginClass: GeoAlarmNativePlugin

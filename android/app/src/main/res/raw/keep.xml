@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Resource shrinking (isShrinkResources) cannot see resources looked up by
+    name at runtime. flutter_local_notifications resolves the notification icon
+    ("@drawable/ic_stat_geoalarm", see NotificationService.init) that way; keep
+    it, and the launcher icon, so release notifications never lose their icon
+    or fail to post.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_geoalarm,@mipmap/ic_launcher" />
