@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/survey.dart';
 import '../../../core/ui/elements.dart';
 import '../../../providers/app_providers.dart';
@@ -26,8 +27,9 @@ Future<bool> ensureLocationDisclosure(
   final bool ok = await showSurveyConfirm(
     context,
     title: 'Your location',
-    message: 'Geo Alarm collects location data to ring your alarms when you '
-        'reach a waypoint, even when the app is closed or not in use.',
+    message:
+        '${AppConstants.appName} collects location data to ring your alarms when you '
+        'reach a place you chose, even when the app is closed or not in use.',
     details: _DisclosurePoints(background: background),
     confirmLabel: 'Continue',
     cancelLabel: 'Not now',
@@ -71,7 +73,7 @@ class _DisclosurePoints extends StatelessWidget {
         ),
         point(
           Icons.notifications_active_outlined,
-          'Only while at least one alarm is on, and a notification always '
+          'Only while at least one place alarm is on, and a notification always '
           'shows while it is watching.',
         ),
         point(

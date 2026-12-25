@@ -1,28 +1,28 @@
 <p align="center">
-  <img src="store/feature_graphic.png" alt="Geo Alarm: wake up when you arrive" width="100%">
+  <img src="store/feature_graphic.png" alt="Geo Alarm: every alarm, one app" width="100%">
 </p>
 
 <h1 align="center">Geo Alarm</h1>
 
 <p align="center">
-  <b>An alarm for places, not times.</b><br>
-  Fall asleep on the train. Geo Alarm wakes you at your stop.
+  <b>Wakes you at the right moment, and at the right place.</b><br>
+  Alarms, reminders, sleep tracking and alarms for places, in one private app.
 </p>
 
 <p align="center">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white">
   <img alt="Dart" src="https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white">
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-182%20passing-4C7A24">
-  <img alt="Privacy" src="https://img.shields.io/badge/location-never%20leaves%20the%20phone-E0451A">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-442%20passing-4C7A24">
+  <img alt="Privacy" src="https://img.shields.io/badge/your%20nights-never%20leave%20the%20phone-E0451A">
 </p>
 
 <p align="center">
   <img src="store/screenshots/1_onboarding.png" width="19%" alt="Introduction">
-  <img src="store/screenshots/2_home.png" width="19%" alt="Waypoints on watch">
-  <img src="store/screenshots/3_editor.png" width="19%" alt="Radius dial and distance snooze">
-  <img src="store/screenshots/4_ringing.png" width="19%" alt="Ringing on arrival">
-  <img src="store/screenshots/5_home_night.png" width="19%" alt="Night theme">
+  <img src="store/screenshots/2_alarms.png" width="19%" alt="Alarms and reminders">
+  <img src="store/screenshots/3_reminder.png" width="19%" alt="A reminder ringing">
+  <img src="store/screenshots/4_tonight_night.png" width="19%" alt="Tonight, night theme">
+  <img src="store/screenshots/6_places.png" width="19%" alt="Alarms for places">
 </p>
 
 ---
@@ -34,8 +34,8 @@
 <td width="33%" valign="top">
 
 ### 🔒 Private by design
-Your location is compared with your waypoints **on the phone** and never
-leaves it. No account, no ads, no analytics, no cloud backup.
+Your sleep, sounds and location are worked out **on the phone** and never
+leave it. No account, no ads, no analytics, no cloud backup.
 
 </td>
 <td width="33%" valign="top">
@@ -57,6 +57,44 @@ every few seconds** as you close in.
 
 ## Features
 
+### Alarms and reminders
+
+- **Any time of day:** once, on a date, or on weekdays. They never touch sleep
+  tracking or the bedtime reminder.
+- **Reminders** ring for a minute with your words on the screen, then stay as a
+  notification, or keep coming back until you press Done.
+- **Heard where you want:** out loud, in earphones (falling back to the
+  speaker), or in earphones only. Pulling them out mid-ring is handled.
+- **Two at once take turns**, and one missed while the phone was off is rung or
+  reported afterwards.
+
+### Night
+
+- **Smart wake.** On nights you track, the alarm rings up to 45 minutes early,
+  at a moment of light sleep; never later than you set.
+- **Alarms that ring whatever happens:** exact, native Kotlin, independent of
+  the Flutter engine; they survive a killed app and a reboot, and ring before
+  the phone is unlocked. Own volume, gentle rise, sunrise screen.
+- **Harder to cheat:** sums, memory, sheep counting, typing or shaking to stop;
+  limited snoozes; a "Still up?" check that rings again without an answer.
+- **Sleep tracking** by movement, with a night chart, score you can look into,
+  sleep debt, rhythm, trends, and what your tags do to your sleep.
+- **Snoring and talk detection** (optional), with clips to replay, and a buzz
+  that nudges you to turn over.
+- **Soundscapes:** rain, ocean, wind, fan, coloured noise and binaural hum,
+  generated live, mixable, with a timer or a fade-out once you are asleep.
+- **A journal you can correct:** edit times, add or delete nights (one or many,
+  with undo), rename tags, delete single sounds.
+- **Naps, bedtime reminder, skip next, home-screen widget, red night clock.**
+- **Your data is yours:** one backup file with alarms, reminders, places and
+  nights; CSV export; import of CSV exports from other sleep trackers.
+
+Honest limits: stages are estimated from movement (awake / light / deep, no
+REM claim), a phone that felt no movement shows times only, and none of this
+is a medical device.
+
+### Places
+
 - **Arrival alarms** with a tactile rotary radius dial (50 m to 20 km, log
   scale, haptic detents, scroll-safe).
 - **Distance snooze.** Tap Snooze and it goes quiet, then rings again *closer
@@ -69,8 +107,8 @@ every few seconds** as you close in.
   "Not today" for repeating alarms.
 - **Search as you type** (Google Places, debounced, one billed session per
   search), paste coordinates offline, or just tap the map.
-- **Original sounds**: Radar, Siren and Chime are synthesised from code
-  (seamless loops, no licences), plus Classic, your own file, or vibration only.
+- **Original sounds**: Classic, Radar, Siren and Chime are synthesised from code
+  (seamless loops, no licences), plus your own file, or vibration only.
 - **Earphones only** (per alarm): with earphones or a headset connected the
   alarm plays only in them, fading in at a safe volume; unplug them mid-ring
   and it switches to the loud alarm instantly. Without earphones it rings
@@ -109,6 +147,7 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Your location, always | Map tiles while the map is open |
 | Your waypoints and settings | What you type in place search, and the map area |
 | Alarm history | |
+| Sleep recordings, sound clips, notes | |
 
 The in-app [privacy policy](docs/privacy-policy.md) and
 [terms](docs/terms-of-use.md) are generated from the same source the app shows.
@@ -123,7 +162,7 @@ The in-app [privacy policy](docs/privacy-policy.md) and
 | Location | geolocator + Fused Location Provider, adaptive `TrackingPlanner` |
 | Background | Foreground service in its own Flutter engine (flutter_background_service) |
 | Maps & search | Google Maps SDK, Places API (New) Autocomplete + Details |
-| Native | `geo_alarm_native` plugin (Kotlin): wake lock, alarm stream, lock-screen policy, in-app "turn on location" dialog |
+| Native | `geo_alarm_native` plugin (Kotlin): wake alarms, sleep tracker, snore classifier, soundscape synthesiser, widget, wake lock, alarm stream, lock-screen policy, in-app "turn on location" dialog |
 
 ```mermaid
 flowchart TB
@@ -168,10 +207,11 @@ lib/
   core/          design system (theme, ui, router, utils)
   features/
     alarms/      model, geofence + tracking logic, editor, ringing screen
+    sleep/       alarms and reminders, tracking, analysis, journal, sounds, import/export
     location/    map picker, place search, location disclosure
     onboarding/  first-run introduction and its illustrations
-    settings/    preferences, permission checklist
-    about/       privacy policy and terms (in-app and exported)
+    settings/    what all alarms share, place settings, backup and restore
+    about/       help, terms, privacy policy, open-source licences
   services/      background monitor, alarm, audio, notifications, permissions
 packages/
   geo_alarm_native/   Kotlin plugin, registered in every Flutter engine
@@ -183,7 +223,8 @@ docs/            architecture, Play Store guide, privacy policy, terms
 
 ## Quality
 
-- **182 tests**: geofence and snooze rules, the tracking planner, the
+- **442 Dart tests and 19 Kotlin tests**: wake times, sleep analysis, sound
+  synthesis and classification, CSV import, geofence and snooze rules, the tracking planner, the
   database upgrades (real v2 databases), place-search parsing, gesture tests for
   the radius dial, and every main screen rendered on a 320 dp phone with 130 %
   text, a phone in landscape, and tablets in both orientations, in both themes.
@@ -192,9 +233,10 @@ docs/            architecture, Play Store guide, privacy policy, terms
 
 ```bash
 flutter test tool/app_icon/generate_icon_test.dart   # launcher, notification, store icons
-dart run tool/sounds/generate_tones.dart             # Radar, Siren, Chime
+dart run tool/sounds/generate_tones.dart             # Classic, Radar, Siren, Chime
 flutter test tool/store/screenshots_test.dart        # store/screenshots, feature graphic
 flutter test tool/legal/export_legal_test.dart       # docs/privacy-policy.md, terms
+flutter test tool/release/release_check_test.dart    # what is still to fill in before a release
 ```
 
 ## Credits

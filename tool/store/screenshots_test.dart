@@ -25,6 +25,15 @@ import 'package:geo_alarm/features/alarms/presentation/home_screen.dart';
 import 'package:geo_alarm/features/onboarding/onboarding_screen.dart';
 import 'package:geo_alarm/features/settings/application/settings_controller.dart';
 import 'package:geo_alarm/features/settings/presentation/settings_screen.dart';
+import 'package:geo_alarm/features/sleep/application/sleep_controller.dart';
+import 'package:geo_alarm/features/sleep/domain/sleep_night.dart';
+import 'package:geo_alarm/features/sleep/domain/sleep_state.dart';
+import 'package:geo_alarm/features/sleep/domain/wake_alarm.dart';
+import 'package:geo_alarm/features/sleep/presentation/alarms_screen.dart';
+import 'package:geo_alarm/features/sleep/presentation/journal_screen.dart';
+import 'package:geo_alarm/features/sleep/presentation/tonight_screen.dart';
+import 'package:geo_alarm/features/sleep/presentation/wake_ring_screen.dart';
+import 'package:geo_alarm/core/constants/app_constants.dart';
 import 'package:geo_alarm/providers/app_providers.dart';
 import 'package:geo_alarm/services/permission_service.dart';
 
@@ -75,6 +84,73 @@ final List<Alarm> _alarms = <Alarm>[
   _demo('d', "Mom's place", 'Lake View Road', radius: 300, enabled: false),
 ];
 
+WakeAlarm _timer(
+  AlarmKind kind,
+  String id,
+  int hour,
+  int minute,
+  String label, {
+  String note = '',
+  Set<int> days = const <int>{},
+  RingOutput output = RingOutput.speaker,
+  bool insist = false,
+}) {
+  final WakeAlarm a =
+      WakeAlarm.fresh(kind, id, DateTime(2026, 12, 25, 12)).copyWith(
+    hour: hour,
+    minute: minute,
+    label: label,
+    note: note,
+    days: days,
+    output: output,
+    insist: insist,
+  );
+  return WakeAlarm.fromJson(<String, dynamic>{
+    ...a.toJson(),
+    'nextAt': a.nextRing(DateTime.now())!.millisecondsSinceEpoch,
+  });
+}
+
+final WakeAlarm _pills = _timer(
+  AlarmKind.reminder,
+  'r1',
+  20,
+  30,
+  'Call Grandma',
+  note: 'Ask about the garden, and Sunday lunch',
+  output: RingOutput.earphones,
+  insist: true,
+);
+
+final List<WakeAlarm> _timers = <WakeAlarm>[
+  _timer(AlarmKind.wake, 'w', 6, 45, '', days: <int>{1, 2, 3, 4, 5}),
+  _timer(
+    AlarmKind.alarm,
+    'a1',
+    13,
+    30,
+    'Back from lunch',
+    days: <int>{1, 2, 3, 4, 5},
+    output: RingOutput.earphonesOnly,
+  ),
+  _timer(AlarmKind.alarm, 'a2', 18, 0, 'Leave for training'),
+  _pills,
+  _timer(AlarmKind.reminder, 'r2', 21, 0, 'Water the plants'),
+];
+
+List<SleepNight> _nights() {
+  final DateTime now = DateTime.now();
+  return <SleepNight>[
+    for (int i = 0; i < 28; i++)
+      if (i % 9 != 5)
+        sampleNight(
+          'n$i',
+          DateTime(now.year, now.month, now.day - i, 6, 30 + (i * 7) % 40),
+          tags: i % 3 == 0 ? <String>['late coffee'] : null,
+        ),
+  ];
+}
+
 Future<void> _fonts() async {
   Future<void> load(String family, List<String> files) async {
     final FontLoader l = FontLoader(family);
@@ -122,6 +198,7 @@ Future<void> _shoot(
   Widget screen, {
   bool dark = false,
   bool ringing = false,
+  RingState? wakeRing,
   Future<void> Function()? before,
 }) async {
   tester.view
@@ -145,6 +222,10 @@ Future<void> _shoot(
       overrides: <Override>[
         alarmRepositoryProvider.overrideWithValue(repo),
         settingsRepositoryProvider.overrideWithValue(MemorySettings()),
+        sleepEngineProvider.overrideWithValue(
+          FakeSleepEngine(SleepSnapshot(alarms: _timers, ring: wakeRing)),
+        ),
+        sleepRepositoryProvider.overrideWithValue(MemoryNights(_nights())),
         alarmListProvider.overrideWith(
           (Ref ref) => Stream<List<Alarm>>.value(
             <Alarm>[..._alarms, if (ringing) ringingAlarm],
@@ -214,11 +295,30 @@ void main() {
   });
 
   testWidgets('store screenshots', (WidgetTester tester) async {
-    await _shoot(tester, '1_onboarding', const OnboardingScreen());
-    await _shoot(tester, '2_home', const HomeScreen());
     await _shoot(
       tester,
-      '3_editor',
+      '1_onboarding',
+      const OnboardingScreen(),
+      // Until the sun in the picture is up.
+      before: () => tester.pump(const Duration(milliseconds: 1300)),
+    );
+    await _shoot(tester, '2_alarms', const AlarmsScreen());
+    await _shoot(
+      tester,
+      '3_reminder',
+      const WakeRingScreen(),
+      wakeRing: RingState(
+        alarm: _pills,
+        snoozesUsed: 0,
+        startedAt: DateTime.now(),
+      ),
+    );
+    await _shoot(tester, '4_tonight_night', const TonightScreen(), dark: true);
+    await _shoot(tester, '5_journal', const JournalScreen());
+    await _shoot(tester, '6_places', const HomeScreen());
+    await _shoot(
+      tester,
+      '7_place_editor',
       const AlarmEditorScreen(alarmId: 'a'),
       before: () async {
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -330));
@@ -229,28 +329,12 @@ void main() {
     );
     await _shoot(
       tester,
-      '4_ringing',
+      '8_arrived',
       const AlarmRingScreen(alarmId: 'ring'),
       ringing: true,
     );
-    await _shoot(tester, '5_home_night', const HomeScreen(), dark: true);
-    await _shoot(
-      tester,
-      '6_private',
-      const OnboardingScreen(),
-      before: () async {
-        await tester.tap(find.text('Next'));
-        for (int i = 0; i < 6; i++) {
-          await tester.pump(const Duration(milliseconds: 300));
-        }
-      },
-    );
-    await _shoot(
-      tester,
-      '7_settings_night',
-      const SettingsScreen(),
-      dark: true,
-    );
+    // Timers of the last screen end with it.
+    await tester.pumpWidget(const SizedBox());
     tester.view.reset();
   });
 
@@ -306,7 +390,7 @@ class _FeatureGraphic extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'GEO • ALARM',
+                  AppConstants.appName.toUpperCase().split(' ').join(' • '),
                   style: s.mono(
                     18,
                     color: s.ink,
@@ -316,12 +400,12 @@ class _FeatureGraphic extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Wake up when\nyou arrive.',
+                  'Every alarm.\nOne app.',
                   style: s.display(84, color: const Color(IconGeometry.dot)),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Location alarms. Private. Works offline.',
+                  'Wake up. Remember. Arrive. All private.',
                   style: s.sans(24, weight: FontWeight.w500, color: s.inkMuted),
                 ),
               ],

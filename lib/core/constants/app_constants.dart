@@ -1,4 +1,4 @@
-/// Global, compile-time constants for Geo Alarm.
+/// Global, compile-time constants.
 ///
 /// Keeping every magic string/number here means the background isolate and the
 /// UI isolate always agree on channel names, notification ids and DB names.
@@ -54,7 +54,7 @@ class BundledTones {
   const BundledTones._();
 
   static const Map<String, String> all = <String, String>{
-    'Classic': 'assets/sounds/classic.mp3',
+    'Classic': 'assets/sounds/classic.wav',
     'Radar': 'assets/sounds/radar.wav',
     'Siren': 'assets/sounds/siren.wav',
     'Chime': 'assets/sounds/chime.wav',
@@ -79,6 +79,9 @@ class PollingIntervals {
 class AppConstants {
   const AppConstants._();
 
+  /// The one place the name lives in Dart. To rename the app, change this and
+  /// `app_name` in android/app/src/main/res/values/strings.xml; see
+  /// "Renaming" in docs/PLAY_STORE.md.
   static const String appName = 'Geo Alarm';
 
   /// SQLite file name (without extension).

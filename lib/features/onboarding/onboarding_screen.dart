@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/survey.dart';
@@ -23,32 +24,41 @@ class _PageData {
 
 const List<_PageData> _pages = <_PageData>[
   _PageData(
+    OnboardingScene.wake,
+    'Wake up\ngently.',
+    'Track your night and the alarm can ring early, at a light moment. '
+        'The journal shows how you slept.',
+  ),
+  _PageData(
+    OnboardingScene.remind,
+    'Alarms for\nthe day, too.',
+    'Set alarms and reminders for anything, once or on repeat. They can '
+        'ring only in your earphones.',
+  ),
+  _PageData(
     OnboardingScene.arrive,
-    'Wake up when\nyou arrive.',
-    'An alarm for places, not times. Nap on the train: it rings at your stop.',
+    'Nap until\nyour stop.',
+    'Pick a place on the map and the alarm rings when you get there.',
   ),
   _PageData(
     OnboardingScene.onDevice,
-    'Your location\nstays here.',
-    'Checked on your phone only. Never uploaded, shared or sold.',
-  ),
-  _PageData(
-    OnboardingScene.offline,
-    'No internet?\nNo problem.',
-    'Alarms run on GPS. Only searching for a place goes online.',
+    'What is yours\nstays here.',
+    'No account, no ads. Alarms, nights, sounds and location stay on your '
+        'phone. Only the map and place search go online.',
   ),
   _PageData(
     OnboardingScene.ready,
     'Ready when\nyou are.',
     // Google Play's prominent disclosure for background location.
-    'Geo Alarm uses your location to ring when you arrive, even when the '
-        'app is closed or not in use. It never leaves your phone.',
+    '${AppConstants.appName} collects location data to ring place alarms '
+        'when you arrive, even when the app is closed or not in use. It never '
+        'leaves your phone. Everything else works without it.',
   ),
 ];
 
-/// The first-run introduction: four visual pages, minimal words. The last
-/// page carries the location disclosure and asks for the two permissions an
-/// alarm needs. [replay] (from Settings > How it works) only shows it again.
+/// The first-run introduction: one page for each kind of alarm, one on
+/// privacy, minimal words. The last page carries the location disclosure and asks for the two permissions an
+/// alarm needs. [replay] (from How it works) only shows it again.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({this.replay = false, super.key});
 
@@ -80,7 +90,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _finish({required bool accepted}) async {
     if (_busy) return;
     if (widget.replay) {
-      context.canPop() ? context.pop() : context.go(AppRoutes.settings);
+      context.canPop() ? context.pop() : context.go(AppRoutes.help);
       return;
     }
     setState(() => _busy = true);
@@ -202,7 +212,6 @@ class _Page extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Survey s = Survey.of(context);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) {
         final bool wide = box.maxWidth > box.maxHeight * 1.15;
@@ -215,7 +224,8 @@ class _Page extends StatelessWidget {
         final Widget words = _Words(
           data: data,
           showLegal: showLegal,
-          compact: box.maxHeight < 520,
+          compact:
+              MediaQuery.textScalerOf(context).scale(1) * 520 > box.maxHeight,
         );
         if (wide) {
           return Padding(
@@ -238,11 +248,19 @@ class _Page extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: art,
+                  // Too small to make out, it is only a speck.
+                  child: LayoutBuilder(
+                    builder: (_, BoxConstraints room) =>
+                        room.maxHeight < 64 ? const SizedBox.expand() : art,
+                  ),
                 ),
               ),
               ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: box.maxHeight * 0.55),
+                // What is agreed to must be on screen with the button, so on
+                // that page the words may push the picture aside.
+                constraints: BoxConstraints(
+                  maxHeight: box.maxHeight * (showLegal ? 0.94 : 0.55),
+                ),
                 child: SingleChildScrollView(child: words),
               ),
               const SizedBox(height: 8),
@@ -274,7 +292,10 @@ class _Words extends StatelessWidget {
       children: <Widget>[
         Semantics(
           header: true,
-          child: Text(data.title, style: s.display(compact ? 40 : 50)),
+          // Short of room, the agreement matters more than a big title.
+          child: showLegal && compact
+              ? Text(data.title.replaceAll('\n', ' '), style: s.display(25))
+              : Text(data.title, style: s.display(compact ? 40 : 50)),
         ),
         const SizedBox(height: 12),
         Text(
@@ -295,8 +316,8 @@ class _Words extends StatelessWidget {
   }
 }
 
-/// "By continuing you agree to the Terms and Privacy policy." One paragraph,
-/// so it wraps like a sentence; the two names are tappable.
+/// What both buttons agree to. One paragraph, so it wraps like a sentence; the
+/// two names are tappable.
 class _LegalLine extends StatefulWidget {
   const _LegalLine();
 
@@ -321,7 +342,7 @@ class _LegalLineState extends State<_LegalLine> {
   Widget build(BuildContext context) {
     final Survey s = Survey.of(context);
     final TextStyle base =
-        s.sans(13, weight: FontWeight.w400, color: s.inkFaint);
+        s.sans(13, weight: FontWeight.w400, color: s.inkMuted);
     final TextStyle link = base.copyWith(
       color: s.signal,
       fontWeight: FontWeight.w600,
@@ -332,11 +353,13 @@ class _LegalLineState extends State<_LegalLine> {
       TextSpan(
         style: base,
         children: <InlineSpan>[
-          const TextSpan(text: 'By continuing you agree to the '),
-          TextSpan(text: 'Terms', style: link, recognizer: _terms),
-          const TextSpan(text: ' and '),
+          const TextSpan(text: 'With either button you accept the '),
+          TextSpan(text: 'Terms of use', style: link, recognizer: _terms),
+          const TextSpan(text: ' and confirm you have read the '),
           TextSpan(text: 'Privacy policy', style: link, recognizer: _privacy),
-          const TextSpan(text: '.'),
+          const TextSpan(
+            text: '. Under 18, a parent or guardian must accept for you.',
+          ),
         ],
       ),
     );
@@ -371,30 +394,30 @@ class _BottomBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 6, 24, 18),
       child: Row(
         children: <Widget>[
-          Semantics(
-            label: 'Page ${index + 1} of $count',
-            child: Row(
-              children: <Widget>[
-                for (int i = 0; i < count; i++)
-                  AnimatedContainer(
-                    duration: Survey.medium,
-                    curve: Survey.settle,
-                    margin: const EdgeInsets.only(right: 6),
-                    width: i == index ? 26 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: i == index
-                          ? s.signal
-                          : s.inkFaint.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(8),
+          // The last page needs the room for two readable choices.
+          if (!last || replay)
+            Semantics(
+              label: 'Page ${index + 1} of $count',
+              child: Row(
+                children: <Widget>[
+                  for (int i = 0; i < count; i++)
+                    AnimatedContainer(
+                      duration: Survey.medium,
+                      curve: Survey.settle,
+                      margin: const EdgeInsets.only(right: 6),
+                      width: i == index ? 26 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == index
+                            ? s.signal
+                            : s.inkFaint.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          // "Later" keeps its words; the button takes whatever room is left
-          // (and gives way on very narrow screens).
+          if (!last || replay) const SizedBox(width: 12),
           Expanded(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -403,28 +426,28 @@ class _BottomBar extends StatelessWidget {
                   Flexible(
                     child: PressScale(
                       onTap: busy ? null : onLater,
-                      semanticLabel: 'Maybe later',
+                      semanticLabel: 'Accept, without location',
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 14,
                         ),
                         child: Text(
-                          'Later',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: s.sans(15, color: s.inkMuted),
+                          'Accept without location',
+                          textAlign: TextAlign.center,
+                          maxLines: 3,
+                          style: s.sans(13.5, color: s.ink, height: 1.2),
                         ),
                       ),
                     ),
                   ),
                 const SizedBox(width: 4),
                 Flexible(
-                  flex: 2,
+                  flex: last && !replay ? 1 : 2,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: last ? 200 : 140),
                     child: SignalButton(
-                      label: last ? (replay ? 'Done' : 'Get started') : 'Next',
+                      label: last ? (replay ? 'Done' : 'Accept') : 'Next',
                       icon: last ? null : Icons.arrow_forward_rounded,
                       height: 54,
                       busy: busy,

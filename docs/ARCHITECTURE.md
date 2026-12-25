@@ -1,6 +1,6 @@
 # Geo Alarm
 
-A location-based alarm clock for Android. No backend, no Firebase, no cloud
+A sleep and location alarm clock for Android. No backend, no Firebase, no cloud
 database, no account. Alarms live in a local SQLite (Drift) database on the
 device. Maps and place search use Google Maps Platform.
 
@@ -243,7 +243,13 @@ icons for Android 7.x and `store/play_icon_512.png` for the Play Console.
   its battery died, and while one alarm rings no other can (see below). The
   wake lock is taken for the ring limit + 1 minute, so it never cuts a ring
   short.
-* Tones: Classic (recording) and Radar, Siren, Chime, synthesised from code by
+* **Kinds.** `WakeAlarm.kind` is `wake`, `alarm` or `reminder`; one engine
+  rings them all. Only `wake` ends tracking, moves bedtime and may ring early.
+  Two due together queue in `WakeController`; an alarm goes before a reminder.
+* **Output.** `speaker`, `earphones` (speaker as fallback) or `earphonesOnly`
+  (vibration as fallback). `WakeRingService` re-routes when a headset appears or
+  goes. Android cannot tell a Bluetooth headset from a speaker or a car.
+* Tones: Classic, Radar, Siren and Chime, synthesised from code by
   `tool/sounds/generate_tones.dart` (no samples, no licences), each one
   seamless loop. Saved alarms with the old `.mp3` paths are migrated (DB v3)
   and bundled tones also resolve by name.
@@ -352,7 +358,8 @@ will fire late or not at all. The home screen banner nags until this is granted.
 
 ## 5. Privacy
 
-* Alarms, positions and settings stay on the device. There is no backend and
+* Alarms, positions, sleep recordings, sound clips and settings stay on the
+  device. There is no backend and
   no analytics. **Backups are disabled** (`allowBackup="false"` plus
   `dataExtractionRules`), so location history is not copied to the cloud or to
   a new phone.
@@ -383,9 +390,36 @@ will fire late or not at all. The home screen banner nags until this is granted.
   dialog (`SettingsClient`), like Maps; the Settings screen only if that
   dialog cannot be shown. A "No thanks" is respected.
 * **Play Console declarations** this app needs: background location (with the
-  in-app disclosure and a short video), foreground service type *location*,
-  `USE_FULL_SCREEN_INTENT` (alarm app), and the Data safety form above.
+  in-app disclosure and a short video), foreground service types *location*, *health*,
+  *microphone*, *media playback* and *system exempted*, `USE_EXACT_ALARM` and
+  `USE_FULL_SCREEN_INTENT` (alarm app), the Health apps form, and the Data safety form above.
 
+
+---
+
+## 5b. Sleep
+
+* **Wake alarms are entirely native** (`packages/geo_alarm_native/.../sleep/`):
+  `AlarmManager.setAlarmClock` → `WakeReceiver` → `WakeRingService`. Neither
+  the Flutter engine nor SQLite is involved in ringing. Alarms and sleep
+  settings live in device-protected storage, so they ring after a reboot
+  *before* the first unlock. That store is the only source of truth: Dart reads
+  JSON snapshots (`SleepSnapshot`) and sends commands (`SleepEngine`).
+* **Tracking** (`SleepTrackService`) appends one line per 30 s to
+  `files/sleep/<id>/epochs.csv` and sounds to `events.csv`. If Android kills it,
+  it restarts, replays the file and goes on with the same night. A finished
+  recording is deleted only after `SleepController.collectNights` has stored it.
+* **Smart wake** runs in the tracker: within the alarm's window, at least 90
+  minutes after the start, it rings when the sleeper stirs. The exact alarm
+  stays armed as the backstop.
+* **Analysis** is pure Dart (`SleepAnalyzer`, `SleepStats`): awake / light /
+  deep from movement on the night's own scale. No REM is claimed. A night
+  without movement keeps its times only (`NightQuality.noMovement`).
+* **Sounds**: `SoundClassifier` labels snore / talk / noise by rhythm and
+  spectrum (a heuristic, not a trained model); clips are deleted after
+  `clipDays`. `Soundscape` synthesises everything, so there are no audio assets.
+* **Storage**: table `sleep_nights` (schema v6), a small `summary` for lists and
+  a large `detail` loaded for one night at a time.
 
 ---
 

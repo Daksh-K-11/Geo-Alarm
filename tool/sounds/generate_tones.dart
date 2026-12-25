@@ -1,10 +1,9 @@
-// Synthesises the bundled Radar, Siren and Chime alarm tones.
+// Synthesises the bundled Classic, Radar, Siren and Chime alarm tones.
 //
 //   dart run tool/sounds/generate_tones.dart
 //
 // Written from scratch (additive synthesis), so the app owns them outright:
-// no samples, no third-party recordings, no licence to track. Classic is a
-// separate recording and is not touched.
+// no samples, no third-party recordings, no licence to track.
 //
 // Every tone is rendered into a circular buffer exactly one loop long, so
 // note tails wrap around to the start and the file loops seamlessly (the
@@ -17,9 +16,46 @@ const int sampleRate = 32000;
 
 void main(List<String> args) {
   final String out = args.isEmpty ? 'assets/sounds' : args.first;
+  _write('$out/classic.wav', classic());
   _write('$out/radar.wav', radar());
   _write('$out/siren.wav', siren());
   _write('$out/chime.wav', chime());
+}
+
+// ------------------------------------------------------------------- classic --
+
+/// The bedside alarm clock: four quick beeps and a rest. Two pitches a fifth
+/// apart, because a single high one is what older ears hear worst.
+Float64List classic() {
+  const double loop = 2.0;
+  final Float64List buf = Float64List((loop * sampleRate).round());
+  for (final double group in <double>[0, 1.0]) {
+    for (int i = 0; i < 4; i++) {
+      _beep(buf, group + i * 0.14, 0.09);
+    }
+  }
+  return _normalise(buf, peak: 0.85);
+}
+
+void _beep(Float64List buf, double start, double length) {
+  final int n = (length * sampleRate).round();
+  final int s0 = (start * sampleRate).round();
+  for (int i = 0; i < n; i++) {
+    final double t = i / sampleRate;
+    // Soft edges of 4 ms, so that it beeps and does not click.
+    final double env =
+        math.min(1, math.min(t, length - t) / 0.004).clamp(0, 1).toDouble();
+    double v = 0;
+    for (final (double f, double a) in <(double, double)>[
+      (1046.5, 1.0), // C6
+      (1568.0, 0.55), // G6
+      (3139.5, 0.22),
+      (5232.5, 0.08),
+    ]) {
+      v += a * math.sin(2 * math.pi * f * t);
+    }
+    buf[(s0 + i) % buf.length] += env * v;
+  }
 }
 
 // --------------------------------------------------------------------- radar --

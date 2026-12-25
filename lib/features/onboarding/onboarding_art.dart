@@ -8,7 +8,7 @@ import '../../core/theme/survey.dart';
 /// Looping illustrations for the introduction. Each is a painter over a
 /// 0..1 loop phase [t]; [OnboardingArt] drives it (and freezes it on a
 /// pleasing frame when the system asks for reduced motion).
-enum OnboardingScene { arrive, onDevice, offline, ready }
+enum OnboardingScene { wake, remind, arrive, onDevice, ready }
 
 class OnboardingArt extends StatefulWidget {
   const OnboardingArt({required this.scene, super.key});
@@ -54,9 +54,10 @@ class _OnboardingArtState extends State<OnboardingArt>
           animation: _loop,
           builder: (BuildContext context, _) => CustomPaint(
             painter: switch (widget.scene) {
+              OnboardingScene.wake => _WakePainter(_loop.value, s),
+              OnboardingScene.remind => _RemindPainter(_loop.value, s),
               OnboardingScene.arrive => _ArrivePainter(_loop.value, s),
               OnboardingScene.onDevice => _OnDevicePainter(_loop.value, s),
-              OnboardingScene.offline => _OfflinePainter(_loop.value, s),
               OnboardingScene.ready => _ReadyPainter(_loop.value, s),
             },
           ),
@@ -133,7 +134,205 @@ void _pulses(Canvas c, Offset o, double r, double t, Color color) {
 
 // -------------------------------------------------------------------- scenes --
 
-/// 1. A dot travels a route into the destination ring, which starts ringing.
+/// 1. A night's sleep as a wave. The dot rides it from the moon to the last
+///    light moment, where the sun comes up and rings.
+class _WakePainter extends CustomPainter {
+  _WakePainter(this.t, this.s);
+  final double t;
+  final Survey s;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final double u = size.shortestSide;
+    final Offset o = size.center(Offset.zero);
+    _contours(c, size, s, drift: t * 0.5);
+
+    // Deep dips early in the night, shallow ones towards morning.
+    Offset wave(double x) => Offset(
+          o.dx + u * (x - 0.5) * 0.92,
+          o.dy +
+              u *
+                  (0.12 +
+                      0.13 * (1 - x) -
+                      0.13 * (1 - 0.45 * x) * math.cos(x * 5.2 * math.pi)),
+        );
+    const double top = 4 / 5.2; // The last crest.
+    final Path line = Path()..moveTo(wave(0).dx, wave(0).dy);
+    for (int i = 1; i <= 120; i++) {
+      final Offset p = wave(i / 120);
+      line.lineTo(p.dx, p.dy);
+    }
+
+    final double travel = _ease(t / 0.6);
+    final double rise = _ease((t - 0.45) / 0.25);
+
+    // The sun, hidden behind the wave until it rises.
+    final double r = u * 0.13;
+    final Offset crest = wave(top);
+    final Offset sun = crest + Offset(0, r * 1.1 - rise * r * 1.75);
+    final Path sky = Path.from(line)
+      ..lineTo(o.dx + u, wave(1).dy)
+      ..lineTo(o.dx + u, o.dy - u)
+      ..lineTo(o.dx - u, o.dy - u)
+      ..lineTo(o.dx - u, wave(0).dy)
+      ..close();
+    c.save();
+    c.clipPath(sky);
+    if (t > 0.6) _pulses(c, sun, r * 1.15, (t - 0.6) / 0.4, s.signal);
+    c.drawCircle(sun, r, _fill(s.signal));
+    c.restore();
+
+    // The moon fades as morning comes.
+    final Offset moon = o + Offset(-u * 0.27, -u * 0.25);
+    final Path crescent = Path.combine(
+      PathOperation.difference,
+      Path()..addOval(Rect.fromCircle(center: moon, radius: u * 0.085)),
+      Path()
+        ..addOval(
+          Rect.fromCircle(
+            center: moon + Offset(u * 0.042, -u * 0.026),
+            radius: u * 0.075,
+          ),
+        ),
+    );
+    final Color night = s.ink.withValues(alpha: 1 - 0.55 * rise);
+    c.drawPath(crescent, _fill(night));
+    for (final (double x, double y, double d)
+        in const <(double, double, double)>[
+      (-0.09, -0.33, 0.009),
+      (-0.02, -0.21, 0.006),
+      (-0.39, -0.12, 0.007),
+    ]) {
+      c.drawCircle(o + Offset(u * x, u * y), u * d, _fill(night));
+    }
+
+    c.drawPath(line, _stroke(s.ink, u * 0.018));
+    _traveller(c, wave(travel * top), u * 0.032, s);
+  }
+
+  @override
+  bool shouldRepaint(_WakePainter old) => old.t != t || old.s != s;
+}
+
+/// 2. A clock wearing headphones: the hand reaches the hour, only the
+///    earpieces ring, and the reminder is ticked off.
+class _RemindPainter extends CustomPainter {
+  _RemindPainter(this.t, this.s);
+  final double t;
+  final Survey s;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final double u = size.shortestSide;
+    final Offset o = size.center(Offset(0, u * 0.03));
+    _contours(c, size, s, centre: o, drift: t * 0.5);
+    final double r = u * 0.22;
+    final double turn = _ease(t / 0.5);
+    final bool rings = t > 0.5;
+
+    // Headband and earpieces.
+    final double band = r * 1.28;
+    c.drawArc(
+      Rect.fromCircle(center: o, radius: band),
+      math.pi * 1.0,
+      math.pi,
+      false,
+      _stroke(s.ink, u * 0.028),
+    );
+    for (final double side in <double>[-1, 1]) {
+      final Offset ear = o + Offset(side * band, u * 0.03);
+      if (rings) {
+        for (int i = 0; i < 3; i++) {
+          final double p = ((t - 0.5) / 0.5 * 1.5 + i / 3) % 1;
+          c.drawArc(
+            Rect.fromCircle(center: ear, radius: u * (0.06 + 0.10 * p)),
+            side > 0 ? -math.pi * 0.28 : math.pi * 0.72,
+            math.pi * 0.56,
+            false,
+            _stroke(s.signal.withValues(alpha: (1 - p) * 0.8), u * 0.012),
+          );
+        }
+      }
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: ear, width: u * 0.075, height: u * 0.17),
+          Radius.circular(u * 0.036),
+        ),
+        _fill(s.signal),
+      );
+    }
+
+    // The clock.
+    c.drawCircle(o, r, _fill(s.surface));
+    c.drawCircle(o, r, _stroke(s.ink, u * 0.018));
+    for (int i = 0; i < 12; i++) {
+      final double a = i / 12 * 2 * math.pi;
+      c.drawLine(
+        o + Offset.fromDirection(a, r * (i % 3 == 0 ? 0.74 : 0.80)),
+        o + Offset.fromDirection(a, r * 0.86),
+        _stroke(i % 3 == 0 ? s.ink : s.inkFaint, u * 0.009),
+      );
+    }
+    // Twenty to three, turning to three.
+    final double left = (1 - turn) / 3;
+    final double hour = -math.pi / 2 + (3 - left) / 12 * 2 * math.pi;
+    final double minute = -math.pi / 2 - left * 2 * math.pi;
+    c.drawLine(
+      o,
+      o + Offset.fromDirection(hour, r * 0.45),
+      _stroke(s.ink, u * 0.02),
+    );
+    c.drawLine(
+      o,
+      o + Offset.fromDirection(minute, r * 0.66),
+      _stroke(s.signal, u * 0.014),
+    );
+    c.drawCircle(o, u * 0.016, _fill(s.ink));
+
+    // The reminder, ticked once it has rung.
+    final RRect card = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: o + Offset(0, u * 0.35),
+        width: u * 0.42,
+        height: u * 0.12,
+      ),
+      Radius.circular(u * 0.035),
+    );
+    c.drawRRect(card, _fill(s.surface));
+    c.drawRRect(card, _stroke(s.ink, u * 0.012));
+    final Offset box = Offset(card.left + u * 0.065, card.center.dy);
+    final double tick = _ease((t - 0.62) / 0.12);
+    c.drawCircle(box, u * 0.028, _stroke(s.inkMuted, u * 0.009));
+    if (tick > 0) {
+      c.drawCircle(box, u * 0.033 * tick, _fill(s.signal));
+      if (tick > 0.6) {
+        c.drawPath(
+          Path()
+            ..moveTo(box.dx - u * 0.013, box.dy + u * 0.001)
+            ..lineTo(box.dx - u * 0.003, box.dy + u * 0.011)
+            ..lineTo(box.dx + u * 0.014, box.dy - u * 0.010),
+          _stroke(s.onSignal, u * 0.008),
+        );
+      }
+    }
+    for (final (double y, double w) in const <(double, double)>[
+      (-0.018, 0.24),
+      (0.020, 0.15),
+    ]) {
+      final Offset from = box + Offset(u * 0.06, u * y);
+      c.drawLine(
+        from,
+        from + Offset(u * w, 0),
+        _stroke(y < 0 ? s.ink : s.inkFaint, u * 0.012),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RemindPainter old) => old.t != t || old.s != s;
+}
+
+/// 3. A dot travels a route into the destination ring, which starts ringing.
 class _ArrivePainter extends CustomPainter {
   _ArrivePainter(this.t, this.s);
   final double t;
@@ -190,7 +389,7 @@ class _ArrivePainter extends CustomPainter {
   bool shouldRepaint(_ArrivePainter old) => old.t != t || old.s != s;
 }
 
-/// 2. Location pings inside the phone; a dashed boundary keeps it there and
+/// 4. Location pings inside the phone; a dashed boundary keeps it there and
 ///    the cloud above is crossed out.
 class _OnDevicePainter extends CustomPainter {
   _OnDevicePainter(this.t, this.s);
@@ -291,114 +490,7 @@ class _OnDevicePainter extends CustomPainter {
   bool shouldRepaint(_OnDevicePainter old) => old.t != t || old.s != s;
 }
 
-/// 3. A satellite signals straight to the pin; Wi-Fi is crossed out.
-class _OfflinePainter extends CustomPainter {
-  _OfflinePainter(this.t, this.s);
-  final double t;
-  final Survey s;
-
-  @override
-  void paint(Canvas c, Size size) {
-    final double u = size.shortestSide;
-    final Offset ground = Offset(size.width / 2, size.height * 0.74);
-    _contours(c, size, s, centre: ground, drift: t * 0.5);
-
-    // Orbit and satellite.
-    final Rect orbit = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height * 0.30),
-      width: u * 0.82,
-      height: u * 0.36,
-    );
-    c.drawArc(
-      orbit,
-      math.pi * 1.05,
-      math.pi * 0.9,
-      false,
-      _stroke(s.inkFaint.withValues(alpha: 0.6), u * 0.008),
-    );
-    final double a =
-        math.pi * (1.15 + 0.7 * (0.5 - 0.5 * math.cos(t * 2 * math.pi)));
-    final Offset sat = orbit.center +
-        Offset(math.cos(a) * orbit.width / 2, math.sin(a) * orbit.height / 2);
-    c.save();
-    c.translate(sat.dx, sat.dy);
-    c.rotate(0.5);
-    final double w = u * 0.045;
-    c.drawRect(
-      Rect.fromCenter(center: Offset.zero, width: w, height: w),
-      _fill(s.ink),
-    );
-    for (final double side in <double>[-1, 1]) {
-      c.drawRect(
-        Rect.fromCenter(
-          center: Offset(side * w * 1.35, 0),
-          width: w * 1.3,
-          height: w * 0.55,
-        ),
-        _fill(s.signal),
-      );
-    }
-    c.restore();
-
-    // Signal waves travelling down to the pin.
-    for (int i = 0; i < 3; i++) {
-      final double p = (t * 1.5 + i / 3) % 1;
-      final Offset at = Offset.lerp(sat, ground, p)!;
-      c.drawArc(
-        Rect.fromCircle(center: at, radius: u * 0.05),
-        math.pi * 0.15,
-        math.pi * 0.7,
-        false,
-        _stroke(s.signal.withValues(alpha: (1 - p) * 0.9), u * 0.012),
-      );
-    }
-
-    // The pin on the ground.
-    c.drawOval(
-      Rect.fromCenter(
-        center: ground + Offset(0, u * 0.03),
-        width: u * 0.16,
-        height: u * 0.05,
-      ),
-      _fill(s.ink.withValues(alpha: 0.12)),
-    );
-    final double pr = u * 0.07;
-    final Offset head = ground - Offset(0, pr * 1.4);
-    final Path pin = Path()
-      ..addArc(
-        Rect.fromCircle(center: head, radius: pr),
-        math.pi * 0.80,
-        math.pi * 1.40,
-      )
-      ..lineTo(ground.dx, ground.dy)
-      ..close();
-    c.drawPath(pin, _fill(s.signal));
-    c.drawCircle(head, pr * 0.38, _fill(s.ground));
-
-    // Wi-Fi, crossed out: no internet needed.
-    final Offset wifi = Offset(size.width * 0.80, size.height * 0.62);
-    for (int i = 1; i <= 3; i++) {
-      c.drawArc(
-        Rect.fromCircle(center: wifi, radius: u * 0.022 * i),
-        -math.pi * 0.75,
-        math.pi * 0.5,
-        false,
-        _stroke(s.inkFaint, u * 0.01),
-      );
-    }
-    c.drawCircle(wifi, u * 0.007, _fill(s.inkFaint));
-    c.drawLine(
-      wifi + Offset(-u * 0.06, -u * 0.075),
-      wifi + Offset(u * 0.06, u * 0.01),
-      _stroke(s.signal, u * 0.012),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_OfflinePainter old) => old.t != t || old.s != s;
-}
-
-/// 4. The app's mark playing out: the point crosses into the ring.
+/// 5. The app's mark playing out: the point crosses into the ring.
 class _ReadyPainter extends CustomPainter {
   _ReadyPainter(this.t, this.s);
   final double t;

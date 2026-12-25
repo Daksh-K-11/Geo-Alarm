@@ -1,8 +1,39 @@
 # Shipping Geo Alarm to Google Play
 
-A start-to-finish checklist. Everything in the app and in this repository is
-ready; these are the steps only the account owner can do. Allow a few days:
-Google reviews location apps by hand.
+A start-to-finish checklist of what only the account owner can do. Allow a few
+days: Google reviews location apps by hand.
+
+---
+
+## 0. Decide first
+
+1. **Name.** "Geo Alarm" is a working title. To rename the app:
+   - `AppConstants.appName` in `lib/core/constants/app_constants.dart`;
+   - `app_name` in `android/app/src/main/res/values/strings.xml`;
+   - `applicationId` in `android/app/build.gradle.kts`, and the package in the
+     restrictions of the Maps key (step 1). **The id can never change after the
+     first upload.** `namespace` and the Kotlin packages can stay as they are;
+   - then regenerate: legal pages, screenshots and feature graphic (step 2, 5).
+   Search the Play Store and the trademark registers of the countries you sell
+   in (India: IP India, classes 9 and 42) before you settle.
+2. **Icon.** Ideas are in `store/logo_suggestions/index.html`. The icon is
+   drawn by `tool/app_icon/`; it is not changed until one is chosen.
+3. **Who you are.** Set `LegalInfo.publisher` and `LegalInfo.contactEmail` in
+   `lib/features/about/legal.dart`, and `courtCity` if you want one. Terms
+   that do not say who they are with are weak.
+4. **A lawyer.** The terms and privacy policy were written with care for India
+   (Contract Act, Consumer Protection Act 2019, DPDP Act 2023), but not by a
+   lawyer. Have one read them before launch.
+5. **Real nights and trips.** Test on at least two real phones, one of them a
+   Xiaomi, Oppo, Vivo or Samsung: overnight, locked, on battery, with Bluetooth
+   earphones, and on a real journey. An emulator cannot show what a phone maker
+   does to background apps.
+
+Then run the check. It fails until these are filled in:
+
+```bash
+flutter test tool/release/release_check_test.dart
+```
 
 ---
 
@@ -56,9 +87,6 @@ it, generated from the exact text the app shows:
 If the policy ever changes, edit `lib/features/about/legal.dart`, then run
 `flutter test tool/legal/export_legal_test.dart` to regenerate `docs/`.
 
-Optional: set `LegalInfo.publisher` and `LegalInfo.contactEmail` in that file.
-Without them the texts point to the contact email on your Play listing.
-
 ---
 
 ## 3. Build the release
@@ -93,23 +121,42 @@ one screen density); see the README for the measured size.
 *Grow users* > *Store presence* > *Main store listing*. Everything below is
 ready to paste.
 
-**App name** (30 max): `Geo Alarm: Location Alarm`
+**App name** (30 max): `Geo Alarm: Alarm & Reminders`
 
 **Short description** (80 max):
-`Wake up when you arrive. A private location alarm that works offline.`
+`Alarms, reminders, sleep tracking and alarms for places. Private, offline.`
 
 **Full description:**
 
 ```
+Every alarm you need, in one private app.
+
+ALARMS AND REMINDERS
+• Alarms for any time of day: once, on a date or on chosen days.
+• Reminders with a note, that come back until you say Done if you like.
+• Earphones: ring only where you hear it, with the speaker as a fallback or never.
+• Two at the same time take turns. Nothing is lost.
+
+SLEEP AND WAKE
+• Smart wake: rings in light sleep, up to 45 minutes before your time.
+• Puzzles, limited snoozes and a "Still up?" check for heavy sleepers.
+• Sleep tracking with charts, score, sleep debt and trends.
+• Optional snoring and sleep-talk detection, analysed on your phone.
+• Rain, ocean, wind and noise, mixed your way, with a sleep timer.
+• A journal you can edit: times, tags, notes, sounds, or delete any of it.
+• Bring nights from another tracker as CSV. Export yours any time.
+
+ALARMS FOR PLACES
 Fall asleep on the train. Geo Alarm wakes you at your stop.
 
 Set an alarm for a place, not a time. When you get within the distance you
 choose, Geo Alarm rings, even with the screen off and the app closed.
 
 PRIVATE BY DESIGN
-• Your location is checked on your phone and never leaves it.
+• Alarms, sleep, sounds and location stay on your phone. Location is checked there
+  and never leaves it.
 • No account, no ads, no analytics, no tracking.
-• Waypoints are not backed up to any cloud.
+• No cloud. Back up to a file of your own when you want.
 
 WORKS OFFLINE
 • Alarms run on GPS: no internet needed to ring.
@@ -120,12 +167,14 @@ BUILT FOR REAL TRIPS
 • Smart tracking that saves battery far away and gets precise near your stop.
 • Schedules: once, on a date, or on chosen days, with optional time windows.
 • Five alarm sounds, vibration patterns, rings through silent mode.
-• Earphones only: ring just in your earphones when they are connected.
 • Stop or snooze right from the notification.
 • Paper and Night themes. Works on phones and tablets, in any orientation.
 
-Please note: location alarms depend on GPS signal, battery and your phone's
-power settings. Do not rely on Geo Alarm as your only way to wake up.
+Sleep stages are estimates from movement. Geo Alarm is not a medical device.
+
+Please note: alarms depend on battery and your phone's power settings, and
+location alarms also on GPS signal. Do not rely on
+Geo Alarm as your only way to wake up, or for medicine.
 ```
 
 **Graphics** (all in `store/`):
@@ -139,8 +188,7 @@ power settings. Do not rely on Geo Alarm as your only way to wake up.
 Regenerate screenshots any time: `flutter test tool/store/screenshots_test.dart`
 (demo data, never real places).
 
-**Category:** Travel & Local (or Maps & Navigation). **Tags:** alarm, travel,
-commute.
+**Category:** Tools (or Health & Fitness). **Tags:** alarm clock, reminder, sleep.
 
 ---
 
@@ -158,7 +206,7 @@ Answer each section exactly like this:
 | News app | No |
 | Government app | No |
 | Financial features | None |
-| Health | None |
+| Health | Complete the *Health apps* declaration: **Sleep management**. Not a medical device, no Health Connect, no health research |
 
 ### Data safety
 
@@ -186,8 +234,8 @@ Record **one** screen recording (30 to 60 seconds, phone in portrait) and upload
 it to YouTube as **Unlisted**. Show, in order:
 
 1. Fresh install: the introduction's last page (the location explanation),
-   tap **Get started**, allow location.
-2. Settings > *Background location* > **Fix** > the explanation > choose
+   tap **Accept**, allow location.
+2. Settings > *Place alarms* > *Background location* > **Fix** > the explanation > choose
    **Allow all the time**.
 3. Add a waypoint and switch it on.
 4. Lock the phone. Arrive (or simulate: *Developer options* > *Select mock
@@ -208,6 +256,19 @@ Then fill in:
   task: *"Continuous location monitoring for user-set arrival alarms; a
   persistent notification shows while it runs, and it stops when no alarm is
   on."* Same video link.
+- **Foreground service: other types.** Show each in the video.
+  - *Health* (`FOREGROUND_SERVICE_HEALTH`): sleep tracking by movement, started
+    by the user with "Start sleep", until they stop it or the alarm does.
+  - *Microphone* (`FOREGROUND_SERVICE_MICROPHONE`): optional snore and talk
+    detection during that same session; off by default.
+  - *Media playback*: sleep sounds the user starts, and the ringing alarm.
+  - *System exempted* (`FOREGROUND_SERVICE_SYSTEM_EXEMPTED`): allowed for apps
+    holding `USE_EXACT_ALARM` that ring alarms.
+- **Exact alarms** (`USE_EXACT_ALARM`): the app's core function is an **alarm
+  clock**; this permission is reserved for exactly that.
+- **Microphone** (`RECORD_AUDIO`): asked only when the user switches on
+  "Listen for snoring", after an in-app explanation. Audio stays on the phone,
+  so it is *not* "collected" in the Data safety form.
 - **Full-screen intent** (`USE_FULL_SCREEN_INTENT`): use case **Alarm**.
 - **Battery optimisation exemption** (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`):
   if asked, explain the alarm must survive Doze to ring on time. Google

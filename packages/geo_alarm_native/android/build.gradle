@@ -32,4 +32,7 @@ dependencies {
     // In-app "turn on device location" dialog (SettingsClient). Same version
     // geolocator_android already brings in, so nothing new is downloaded.
     implementation "com.google.android.gms:play-services-location:21.2.0"
+
+    // The sleep logic is plain Kotlin: gradlew :geo_alarm_native:testDebugUnitTest
+    testImplementation "junit:junit:4.13.2"
 }

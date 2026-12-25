@@ -145,14 +145,14 @@ void main() {
       dark: false,
       textScale: 1.3,
     );
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
       await tester.tap(find.text('Next'));
       for (int k = 0; k < 4; k++) {
         await tester.pump(const Duration(milliseconds: 300));
       }
       expect(tester.takeException(), isNull);
     }
-    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('Accept'), findsOneWidget);
     expect(find.textContaining('even when the app is closed'), findsOneWidget);
     expect(find.textContaining('Terms', findRichText: true), findsOneWidget);
   });

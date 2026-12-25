@@ -18,6 +18,7 @@ class HoldToStop extends StatefulWidget {
     required this.onColor,
     this.label = 'HOLD',
     this.caption = 'to stop',
+    this.semanticLabel = 'Stop alarm',
     this.size = 148,
     this.duration = const Duration(milliseconds: 850),
     super.key,
@@ -28,6 +29,7 @@ class HoldToStop extends StatefulWidget {
   final Color onColor;
   final String label;
   final String caption;
+  final String semanticLabel;
   final double size;
   final Duration duration;
 
@@ -110,7 +112,7 @@ class _HoldToStopState extends State<HoldToStop> with TickerProviderStateMixin {
     final double size = widget.size;
     return Semantics(
       button: true,
-      label: 'Stop alarm',
+      label: widget.semanticLabel,
       hint: 'Press and hold',
       onTap: _confirm,
       // Raw pointer events, not gesture recognisers: a tap recogniser is

@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
@@ -23,6 +22,9 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.LocationSettingsRequest
 import com.google.android.gms.location.Priority
+import com.geoalarm.nativeplugin.sleep.SleepChannel
+import com.geoalarm.nativeplugin.sleep.SleepHub
+import com.geoalarm.nativeplugin.sleep.WakeNotifications
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -32,7 +34,7 @@ import io.flutter.plugin.common.PluginRegistry
 import java.security.MessageDigest
 
 /**
- * Native glue for Geo Alarm.
+ * Native glue of the app.
  *
  * Registered by GeneratedPluginRegistrant, which means it is attached to EVERY
  * FlutterEngine in the process: the UI engine, the background-service engine
@@ -79,6 +81,22 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
 
     private lateinit var context: Context
     private lateinit var channel: MethodChannel
+    private var sleep: SleepChannel? = null
+
+    /** Widget and notification taps that should land on the Tonight tab. */
+    private val newIntentListener = PluginRegistry.NewIntentListener { intent ->
+        noteLaunch(intent)
+        false
+    }
+
+    private fun noteLaunch(intent: Intent?) {
+        SleepHub.launchAction = when (intent?.action) {
+            WakeNotifications.ACTION_TONIGHT -> "tonight"
+            WakeNotifications.ACTION_ALARMS -> "alarms"
+            else -> return
+        }
+        SleepHub.changed()
+    }
 
     private var activity: Activity? = null
     private var activityBinding: ActivityPluginBinding? = null
@@ -99,6 +117,7 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
         context = binding.applicationContext
         channel = MethodChannel(binding.binaryMessenger, CHANNEL)
         channel.setMethodCallHandler(this)
+        sleep = SleepChannel(context, binding.binaryMessenger)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -106,10 +125,13 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
         // are process-wide and may belong to a different, still running engine
         // (e.g. the user swipes the UI away while the service engine rings).
         channel.setMethodCallHandler(null)
+        sleep?.dispose()
+        sleep = null
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         attach(binding)
+        noteLaunch(binding.activity.intent)
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
@@ -127,12 +149,14 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
     private fun attach(binding: ActivityPluginBinding) {
         activityBinding = binding
         binding.addActivityResultListener(activityResultListener)
+        binding.addOnNewIntentListener(newIntentListener)
         activity = binding.activity
         activity?.volumeControlStream = AudioManager.STREAM_ALARM
     }
 
     private fun detach() {
         activityBinding?.removeActivityResultListener(activityResultListener)
+        activityBinding?.removeOnNewIntentListener(newIntentListener)
         activityBinding = null
         activity = null
         // The dialog's answer can no longer arrive: never leave Dart waiting.
@@ -188,6 +212,23 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 }
                 "setShowOverLockScreen" -> {
                     setShowOverLockScreen(call.argument<Boolean>("enabled") ?: false)
+                    result.success(null)
+                }
+                "setBrightness" -> {
+                    // 0..1, or negative for the user's own brightness.
+                    val level = call.argument<Double>("level") ?: -1.0
+                    activity?.window?.let { window ->
+                        window.attributes = window.attributes.apply {
+                            screenBrightness =
+                                if (level < 0) -1f else level.toFloat().coerceIn(0.01f, 1f)
+                        }
+                    }
+                    result.success(null)
+                }
+                "keepScreenOn" -> {
+                    val on = call.argument<Boolean>("enabled") ?: false
+                    val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                    activity?.window?.let { if (on) it.addFlags(flag) else it.clearFlags(flag) }
                     result.success(null)
                 }
                 "defaultAlarmUri" -> result.success(defaultAlarmUri())
@@ -506,31 +547,7 @@ class GeoAlarmNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
         }
     }
 
-    /**
-     * Something personal to listen through is connected: wired earphones or
-     * headphones, a Bluetooth headset or earbuds, a USB headset, a hearing
-     * aid. (Bluetooth audio cannot be told apart from a car stereo or speaker
-     * without an extra permission; those are loud anyway.)
-     */
-    private fun isHeadsetConnected(): Boolean {
-        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val personal = mutableSetOf(
-            AudioDeviceInfo.TYPE_WIRED_HEADSET,
-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            personal += AudioDeviceInfo.TYPE_USB_HEADSET
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            personal += AudioDeviceInfo.TYPE_HEARING_AID
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            personal += AudioDeviceInfo.TYPE_BLE_HEADSET
-        }
-        return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in personal }
-    }
+    private fun isHeadsetConnected(): Boolean = Headset.find(context) != null
 
     /**
      * The system default alarm tone, falling back to the ringtone and then to

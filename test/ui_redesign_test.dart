@@ -171,7 +171,7 @@ void main() {
               choice: const RingtoneChoice(
                 source: RingtoneSource.bundled,
                 name: 'Classic',
-                path: 'assets/sounds/classic.mp3',
+                path: 'assets/sounds/classic.wav',
               ),
               onChanged: (_) {},
               onPreview: () {},

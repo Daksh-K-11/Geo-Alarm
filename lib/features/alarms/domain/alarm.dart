@@ -29,7 +29,7 @@ abstract class Alarm with _$Alarm {
     @Default(RingtoneSource.bundled) RingtoneSource ringtoneSource,
 
     /// Asset path or absolute file path, depending on [ringtoneSource].
-    @Default('assets/sounds/classic.mp3') String? ringtonePath,
+    @Default('assets/sounds/classic.wav') String? ringtonePath,
     @Default('Classic') String ringtoneName,
     @Default(VibrationPreset.long) VibrationPreset vibrationPreset,
 

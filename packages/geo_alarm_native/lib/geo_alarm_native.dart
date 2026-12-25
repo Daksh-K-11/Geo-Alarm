@@ -122,6 +122,13 @@ class GeoAlarmNative {
   static Future<void> setShowOverLockScreen({required bool enabled}) =>
       _invoke('setShowOverLockScreen', <String, dynamic>{'enabled': enabled});
 
+  /// Brightness of this app's window only: 0..1, or null for the user's own.
+  static Future<void> setBrightness(double? level) =>
+      _invoke('setBrightness', <String, dynamic>{'level': level ?? -1.0});
+
+  static Future<void> keepScreenOn({required bool enabled}) =>
+      _invoke('keepScreenOn', <String, dynamic>{'enabled': enabled});
+
   /// Package name, SHA-1 of the current signing certificate (uppercase hex,
   /// no colons) and the Maps API key from the manifest. Used to call Google
   /// REST APIs with an Android-restricted key.

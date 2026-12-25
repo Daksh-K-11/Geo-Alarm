@@ -1,18 +1,20 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app.dart';
+import 'core/constants/app_constants.dart';
 import 'core/utils/app_foreground.dart';
 import 'core/utils/app_logger.dart';
 import 'database/app_database.dart';
 import 'features/settings/data/drift_settings_repository.dart';
 import 'features/settings/domain/app_settings.dart';
 import 'features/alarms/application/alarm_controller.dart';
+import 'features/about/licences.dart';
+import 'features/sleep/application/sleep_controller.dart';
+import 'features/sleep/domain/sleep_state.dart';
 import 'providers/app_providers.dart';
 import 'services/background_location_service.dart';
 import 'services/notification_service.dart';
@@ -31,7 +33,7 @@ import 'core/router/app_router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppForeground.instance.init();
-  _registerFontLicenses();
+  registerBundledLicences();
 
   const AppLogger log = AppLogger('bootstrap');
 
@@ -73,14 +75,14 @@ Future<void> main() async {
       } else {
         try {
           final GoRouter router = container.read(routerProvider);
-          router.go(AppRoutes.home);
+          router.go(AppRoutes.places);
         } catch (_) {}
       }
     },
     onSelectHome: () {
       try {
         final GoRouter router = container.read(routerProvider);
-        router.go(AppRoutes.home);
+        router.go(AppRoutes.places);
       } catch (error) {
         log.e('onSelectHome navigation failed', error);
       }
@@ -134,6 +136,10 @@ Future<void> main() async {
     ),
   );
 
+  // Wake alarms: re-arm them (a force-stop clears AlarmManager), recover an
+  // interrupted night, and drop sound clips past their keep-by date.
+  unawaited(_restoreSleep(container, log));
+
   // Reboot / cold start: bring the foreground service back if needed asynchronously
   // after runApp has mounted the widget tree so app startup is never blocked.
   unawaited(
@@ -143,6 +149,20 @@ Future<void> main() async {
       },
     ),
   );
+}
+
+Future<void> _restoreSleep(ProviderContainer container, AppLogger log) async {
+  try {
+    await container.read(sleepEngineProvider).restore();
+    final SleepSnapshot sleep =
+        await container.read(sleepSnapshotProvider.future);
+    await container
+        .read(sleepControllerProvider)
+        .pruneClips(sleep.settings.clipDays);
+    await container.read(sleepControllerProvider).dropOrphanClips();
+  } catch (error, stack) {
+    log.e('Restoring sleep failed', error, stack);
+  }
 }
 
 /// Shown only when the local database cannot be opened at all.
@@ -163,7 +183,7 @@ class _FatalErrorApp extends StatelessWidget {
                 Icon(Icons.storage_rounded, size: 48),
                 SizedBox(height: 16),
                 Text(
-                  'Geo Alarm could not open its local database.\n'
+                  '${AppConstants.appName} could not open its local database.\n'
                   'Free up some storage and reopen the app.',
                   textAlign: TextAlign.center,
                 ),
@@ -174,19 +194,4 @@ class _FatalErrorApp extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The bundled typefaces are SIL OFL 1.1; the licence must ship with the app
-/// and is shown on the "Open source licences" page.
-void _registerFontLicenses() {
-  LicenseRegistry.addLicense(() async* {
-    for (final (String file, List<String> packages) in <(String, List<String>)>[
-      ('OFL-instrumentsans.txt', <String>['Instrument Sans']),
-      ('OFL-bigshouldersdisplay.txt', <String>['Big Shoulders Display']),
-      ('OFL-jetbrainsmono.txt', <String>['JetBrains Mono']),
-    ]) {
-      final String text = await rootBundle.loadString('assets/fonts/$file');
-      yield LicenseEntryWithLineBreaks(packages, text);
-    }
-  });
 }

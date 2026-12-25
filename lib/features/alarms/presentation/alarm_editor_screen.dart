@@ -124,7 +124,7 @@ class _AlarmEditorScreenState extends ConsumerState<AlarmEditorScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(AppRoutes.home);
+      context.go(AppRoutes.places);
     }
   }
 
@@ -371,7 +371,7 @@ class _AlarmEditorScreenState extends ConsumerState<AlarmEditorScreen> {
                   tooltip: 'Back',
                   onPressed: () => context.canPop()
                       ? context.pop()
-                      : context.go(AppRoutes.home),
+                      : context.go(AppRoutes.places),
                 ),
                 const Spacer(),
                 Text('This waypoint\nno longer exists.', style: s.display(40)),

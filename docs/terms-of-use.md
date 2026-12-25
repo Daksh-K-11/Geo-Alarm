@@ -1,43 +1,77 @@
 # Geo Alarm: Terms of use
 
-_Effective 12 December 2026_
+_Effective 25 December 2026_
 
-**A helpful alarm, not a guarantee. Please read the safety note.**
+**A helpful alarm, not a guarantee. Never make it your only protection against something serious.**
 
-## Agreement
+## This is an agreement
 
-These terms apply to your use of Geo Alarm, published by the developer of Geo Alarm. By using the app you agree to them. If you do not agree, please uninstall it.
+These terms are an agreement between you and the developer of Geo Alarm ("we") about your use of Geo Alarm ("the app"). You accept them when you finish the introduction, or by using the app. If you do not agree, do not use the app and uninstall it.
 
-## Important: alarms can be late or fail
+You must be 18 or older and able to enter into a contract. If you are younger, a parent or guardian must agree to these terms for you.
 
-Location alarms depend on GPS and network signal, battery level, your phone's power-saving settings, permissions you grant, and the operating system. Any of these can delay an alarm or stop it from ringing.
+## What you may do
 
-Do not rely on the app as your only way to wake up, to catch a stop, or for anything where a missed alarm could cause harm or loss. It is not a navigation or safety device.
+We give you a personal, non-exclusive, non-transferable licence to install and use the app free of charge, for as long as you follow these terms. The app, its name, design and sounds belong to us or to those who licensed them to us. Open-source parts stay under their own licences, which these terms do not limit.
 
-## Use it fairly
+## Alarms can be late or fail
 
-Use the app only to alert yourself. Do not use it to track or monitor another person without their knowledge and consent.
+An alarm depends on things we do not control: battery, volume, Do Not Disturb, earphones and their battery, permissions, the phone being switched off or restarted, software updates, and phones that close apps to save power. Place alarms also depend on GPS and network signal. Any of these can delay an alarm or reminder, make it quiet, or stop it from ringing.
+
+An alarm set to ring only in earphones makes no sound when none are connected.
+
+Do not rely on the app as your only way to wake up, take medicine, catch a train or flight, or remember anything where missing it could cause harm or loss. Set a second alarm on another device. The app is not an emergency, safety or navigation service.
+
+## Not medical advice
+
+Sleep stages, scores, tips and snoring figures are estimates from a phone's sensors, for general information only. The app is not a medical device. It cannot detect, diagnose, treat or rule out sleep apnoea or any other condition. If you are worried about your sleep, or feel sleepy while driving or working, see a doctor. Never delay medical care because of something the app shows.
+
+## Use it safely
+
+Do not set or answer alarms while driving. Keep the volume in earphones at a level that is safe for your hearing. While the phone charges at night, keep it uncovered, off flammable surfaces and not under a pillow.
+
+## Use it fairly and lawfully
+
+Use the app only for yourself. Do not use it to track, monitor or record another person without their knowledge and consent. Recording people without consent is illegal in many places; if you switch on listening at night, getting consent from anyone who may be heard is your responsibility.
+
+Do not break the law with the app, try to harm it or others with it, or present it as your own.
+
+## Your content
+
+What you enter or record is yours. We never receive it, so we cannot restore it: if you lose the phone, uninstall the app or erase its data, it is gone unless you made a backup.
 
 ## Google Maps
 
-The map and place search are provided by Google. Your use of them is subject to the Google Maps / Google Earth Additional Terms of Service and the Google Privacy Policy.
+The map and place search are provided by Google. Your use of them is subject to the Google Maps / Google Earth Additional Terms of Service and the Google Privacy Policy. Places and maps can be wrong or out of date.
 
 - [Google Maps Additional Terms](https://maps.google.com/help/terms_maps/)
 - [Google Privacy Policy](https://policies.google.com/privacy)
 
-## The app is provided "as is"
+## No warranty
 
-The app is provided free of charge, "as is" and "as available", without warranties of any kind, express or implied, including fitness for a particular purpose.
+The app is provided free of charge, "as is" and "as available". To the fullest extent permitted by law, we give no warranties, express or implied, including that it will be accurate, uninterrupted, free of errors or fit for a particular purpose.
 
-To the fullest extent permitted by law, we are not liable for any loss or damage arising from using or being unable to use the app, including missed or late alarms. Nothing in these terms limits rights you have under consumer law that cannot be limited.
+## Limits of our liability
 
-## Open source
+To the fullest extent permitted by law, we are not liable for indirect or consequential loss, or for lost income, travel costs, missed appointments, lost data or similar loss, arising from using the app or not being able to use it, including missed, late or silent alarms.
 
-The app includes open-source software and fonts used under their own licences, listed under Settings > Open-source licences.
+If we are liable all the same, our total liability is limited to the amount you paid for the app in the twelve months before the claim or 1,000 Indian rupees, whichever is higher.
 
-## Changes and contact
+Nothing in these terms excludes or limits liability for fraud, for death or injury caused by negligence, or any other liability or consumer right that the law does not allow to be excluded or limited, including under India's Consumer Protection Act, 2019.
 
-We may update these terms; the current version is always in the app. Effective 12 December 2026.
+## Changes and ending
 
-Questions: Contact the developer through the email address shown on Geo Alarm's Google Play listing.
+We may update, change or stop offering the app. We may update these terms; the current version is always in the app, with its date. If a change matters, the app will point it out. By using the app after that you accept it.
+
+You can end this agreement at any time by uninstalling the app. Your licence ends if you seriously break these terms. The sections on medical advice, warranty, liability and law remain in force afterwards.
+
+## Law and disputes
+
+These terms are governed by the laws of India. Please contact us first; most problems can be settled that way. Otherwise the competent courts in India have jurisdiction. If you are a consumer, you keep the protection of the mandatory laws of the place where you live, and may use the courts and consumer commissions open to you there.
+
+If one part of these terms turns out to be invalid, the rest stays in force. Google is not a party to this agreement and is not responsible for the app.
+
+## Contact
+
+Effective 25 December 2026. Questions or complaints: Contact the developer through the email address shown on Geo Alarm's Google Play listing.
 

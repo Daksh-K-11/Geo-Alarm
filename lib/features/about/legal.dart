@@ -10,9 +10,11 @@ library;
 
 import '../../core/constants/app_constants.dart';
 
-/// Who publishes the app and how to reach them. Both optional: without them
-/// the texts point to the developer contact on the Google Play listing, which
-/// Play requires every developer to provide.
+/// Who publishes the app and how to reach them. **Fill in [publisher] and
+/// [contactEmail] before the first release** (`flutter test
+/// tool/release/release_check_test.dart` refuses to pass without them): a
+/// contract needs to say who it is with. Until then the texts point to the
+/// developer contact on the Google Play listing.
 class LegalInfo {
   const LegalInfo._();
 
@@ -22,7 +24,11 @@ class LegalInfo {
   /// A support address to show in the app. Empty = use the Play listing.
   static const String contactEmail = '';
 
-  static const String effectiveDate = '12 December 2026';
+  /// The city whose courts hear disputes, e.g. "Mumbai". Empty = the
+  /// competent courts in India, wherever that is.
+  static const String courtCity = '';
+
+  static const String effectiveDate = '25 December 2026';
 
   static const String googleMapsTermsUrl =
       'https://maps.google.com/help/terms_maps/';
@@ -31,6 +37,10 @@ class LegalInfo {
   static String get who => publisher.isEmpty
       ? 'the developer of ${AppConstants.appName}'
       : publisher;
+
+  static String get courts => courtCity.isEmpty
+      ? 'the competent courts in India'
+      : 'the courts in $courtCity, India';
 
   static String get contactLine => contactEmail.isEmpty
       ? 'Contact the developer through the email address shown on '
@@ -69,37 +79,62 @@ const List<LegalLink> _googleLinks = <LegalLink>[
 
 LegalDocument privacyPolicy() => LegalDocument(
       title: 'Privacy policy',
-      summary: 'No account, no ads, no analytics, no tracking. Your waypoints '
-          'and your location stay on your phone.',
+      summary: 'No account, no ads, no analytics, no servers of ours. Your '
+          'alarms, reminders, sleep and location stay on your phone.',
       sections: <LegalSection>[
         LegalSection('Who we are', <String>[
           'This policy explains how ${AppConstants.appName} ("the app"), '
               'published by ${LegalInfo.who} ("we"), handles your '
               'information. It applies from ${LegalInfo.effectiveDate}.',
           'We run no servers for the app. We do not receive, store or see '
-              'your location, your waypoints or anything else you do in it.',
+              'your alarms, reminders, sleep, sound recordings, location or '
+              'anything else you do in it.',
+        ]),
+        const LegalSection('Alarms and reminders', <String>[
+          'The times, names and notes you enter are stored on the phone and '
+              'used only to ring at the right moment. While an alarm or '
+              'reminder rings, what you wrote is shown on the screen, also '
+              'over the lock screen, where others may see it.',
         ]),
         const LegalSection('Your location', <String>[
-          'The app reads your device\'s precise location to ring an alarm '
-              'when you reach a waypoint. This includes while the app is '
-              'closed or not in use and while the screen is off, but only '
-              'while at least one alarm is switched on. A notification is '
-              'always shown while the app is watching your location.',
-          'Location is compared with your waypoints on the phone itself and '
-              'is never uploaded, shared or sold. The app keeps no location '
-              'history: only the latest reading is held in memory, while '
-              'monitoring runs.',
+          'The app collects location data to ring an alarm when you reach a '
+              'place you chose, even when the app is closed or not in use. '
+              'It reads your precise location only while at least one place '
+              'alarm is switched on, and a notification is always shown '
+              'while it does. Alarms, reminders and sleep tracking do not '
+              'use your location.',
+          'Location is compared with your places on the phone itself and is '
+              'never uploaded to us, shared or sold. The app keeps no '
+              'location history: only the latest reading is held in memory, '
+              'while monitoring runs.',
           'Location readings come from Android\'s location services (on most '
               'phones, Google Play services), which work according to your '
               'device settings and Google\'s privacy policy.',
         ]),
+        const LegalSection('Your sleep and the microphone', <String>[
+          'When you start sleep tracking, the app reads the phone\'s motion '
+              'sensor until you stop it or your wake alarm ends it, and works '
+              'out from it when you slept. A notification is shown the whole '
+              'time.',
+          'The microphone is off unless you switch on "Listen for snoring and '
+              'talking" and allow it. It is then used only while you track '
+              'your sleep. Sound is analysed on the phone as it is heard and '
+              'discarded, except for short clips of detected sounds. You can '
+              'switch clips off, delete each one, and choose after how many '
+              'days they are deleted.',
+          'Other people in the room may be recorded. Tell them, and get '
+              'their consent, before you switch listening on.',
+        ]),
         const LegalSection('What is stored on your phone', <String>[
-          'Your waypoints (name, address, coordinates, radius, schedule, sound '
-              'and vibration choices), your settings, and any ringtone file '
-              'you pick are stored in the app\'s private storage, which other '
-              'apps cannot read.',
+          'Your alarms, reminders and naps; your places (name, address, '
+              'coordinates, radius, schedule); your nights with their '
+              'ratings, tags, notes and sound clips; your settings; and any '
+              'ringtone file you pick. They are kept in the app\'s private '
+              'storage, which other apps cannot read.',
           'This data is excluded from Android cloud backup and device '
-              'transfer, so it never leaves the phone through backups either.',
+              'transfer. It leaves the phone only if you create a backup or '
+              'export file yourself. That file is not encrypted: anyone who '
+              'gets it can read it, so keep it somewhere safe.',
         ]),
         const LegalSection(
           'Maps and place search (Google)',
@@ -111,100 +146,201 @@ LegalDocument privacyPolicy() => LegalDocument(
             'When online place search is on, the text you type in the search '
                 'box, and the area the map is showing, are sent to the Google '
                 'Places service to return suggestions and results. You can '
-                'turn online search off in Settings; then nothing you type '
-                'leaves your phone, and you can still pick places on the map '
-                'or by coordinates.',
+                'turn online search off in Settings > Place alarms; then '
+                'nothing you type leaves your phone, and you can still pick '
+                'places on the map or by coordinates.',
             'Google handles this information under its own terms and privacy '
-                'policy:',
+                'policy, possibly outside your country:',
           ],
           links: _googleLinks,
         ),
         const LegalSection('Permissions and why', <String>[
-          'Location (precise, and "Allow all the time"): to ring when you '
-              'arrive, including with the app closed or the screen off.',
-          'Notifications and full-screen alarms: to show the alarm, also over '
-              'the lock screen, and the monitoring notice.',
-          'Foreground service, wake lock, start at boot and battery exemption: '
-              'so monitoring keeps working through Doze and after a restart.',
-          'Vibration: for the alarm. Internet: for the map and place search.',
-          'The app does not request your contacts, camera, microphone, files '
-              'or any account.',
+          'Notifications and full-screen alarms: to show an alarm or '
+              'reminder, also over the lock screen, and to tell you while the '
+              'app is tracking or watching.',
+          'Exact alarms: to ring at the minute you set.',
+          'Location (precise, and "Allow all the time"; optional): to ring '
+              'when you arrive, including with the app closed or the screen '
+              'off. Only place alarms need it.',
+          'Microphone (optional): to notice snoring and talking while you '
+              'track your sleep.',
+          'Motion sensors: to estimate sleep, and for the "Shake" puzzle.',
+          'Foreground service, wake lock, start at boot and battery '
+              'exemption: so alarms, tracking and place alarms keep working '
+              'in the background and after a restart.',
+          'Vibration: for alarms. Internet: for the map and place search.',
+          'The app does not ask for your contacts, camera, calendar, phone '
+              'calls, photos or any account.',
         ]),
         const LegalSection('Sharing and selling', <String>[
-          'We do not sell, rent or share your information with anyone, and '
-              'the app contains no advertising or analytics SDKs.',
+          'We do not sell, rent or share your information with anyone. The '
+              'app contains no advertising, analytics or crash-reporting '
+              'services.',
         ]),
         const LegalSection('Keeping and deleting your data', <String>[
-          'Your data stays on the phone until you delete it. Delete a '
-              'waypoint from the list, use Settings > Erase all data to remove '
-              'everything at once, or uninstall the app.',
+          'Your data stays on the phone until you delete it. You can edit or '
+              'delete every alarm, reminder, place, night and sound clip in '
+              'the app, use Settings > Erase all data to remove everything at '
+              'once, or uninstall the app. Backup files you made are yours to '
+              'delete.',
+        ]),
+        LegalSection('Your rights', <String>[
+          'Laws such as India\'s Digital Personal Data Protection Act, 2023 '
+              'and the GDPR in Europe give you rights over your personal '
+              'data, such as to see it, correct it, erase it, take it with '
+              'you, withdraw consent and complain. Because your data is only '
+              'on your phone, you can do all of this yourself: the app shows '
+              'it, lets you change, export and delete it, and Android\'s '
+              'settings let you take back any permission at any time.',
+          'If something about your data worries you, tell us first and we '
+              'will answer as soon as we can. ${LegalInfo.contactLine} You may '
+              'also turn to your data protection authority; in India, the '
+              'Data Protection Board of India.',
         ]),
         const LegalSection('Security', <String>[
-          'Data is kept in the app\'s private, sandboxed storage. Requests to '
-              'Google use encrypted HTTPS connections, with a key restricted '
-              'to this app.',
+          'Data is kept in the app\'s private, sandboxed storage and is '
+              'protected by your phone\'s own encryption and screen lock. '
+              'Requests to Google use encrypted HTTPS connections. No storage '
+              'is perfectly safe: use a screen lock.',
         ]),
         const LegalSection('Children', <String>[
-          'The app is not directed at children under 13 and does not '
-              'knowingly collect information from them.',
+          'The app is meant for adults and is not directed at children. '
+              'Anyone under 18 may use it only with the agreement of a parent '
+              'or guardian. We do not knowingly receive information about '
+              'children, or about anyone else.',
         ]),
         LegalSection('Changes and contact', <String>[
           'If this policy changes, the new version will be in the app and on '
-              'its Play listing, with a new effective date.',
-          'Questions or requests: ${LegalInfo.contactLine}',
+              'its Play listing, with a new effective date. If the app ever '
+              'starts to handle your data differently, it will tell you, and '
+              'ask where the law requires it, before it does.',
+          'Questions, requests or complaints: ${LegalInfo.contactLine}',
         ]),
       ],
     );
 
 LegalDocument termsOfUse() => LegalDocument(
       title: 'Terms of use',
-      summary: 'A helpful alarm, not a guarantee. Please read the safety note.',
+      summary: 'A helpful alarm, not a guarantee. Never make it your only '
+          'protection against something serious.',
       sections: <LegalSection>[
-        LegalSection('Agreement', <String>[
-          'These terms apply to your use of ${AppConstants.appName}, published '
-              'by ${LegalInfo.who}. By using the app you agree to them. If you '
-              'do not agree, please uninstall it.',
+        LegalSection('This is an agreement', <String>[
+          'These terms are an agreement between you and ${LegalInfo.who} '
+              '("we") about your use of ${AppConstants.appName} ("the app"). '
+              'You accept them when you finish the introduction, or by using '
+              'the app. If you do not agree, do not use the app and uninstall '
+              'it.',
+          'You must be 18 or older and able to enter into a contract. If you '
+              'are younger, a parent or guardian must agree to these terms for '
+              'you.',
         ]),
-        const LegalSection('Important: alarms can be late or fail', <String>[
-          'Location alarms depend on GPS and network signal, battery level, '
-              'your phone\'s power-saving settings, permissions you grant, and '
-              'the operating system. Any of these can delay an alarm or stop '
-              'it from ringing.',
-          'Do not rely on the app as your only way to wake up, to catch a '
-              'stop, or for anything where a missed alarm could cause harm or '
-              'loss. It is not a navigation or safety device.',
+        const LegalSection('What you may do', <String>[
+          'We give you a personal, non-exclusive, non-transferable licence to '
+              'install and use the app free of charge, for as long as you '
+              'follow these terms. The app, its name, design and sounds '
+              'belong to us or to those who licensed them to us. Open-source '
+              'parts stay under their own licences, which these terms do not '
+              'limit.',
         ]),
-        const LegalSection('Use it fairly', <String>[
-          'Use the app only to alert yourself. Do not use it to track or '
-              'monitor another person without their knowledge and consent.',
+        const LegalSection('Alarms can be late or fail', <String>[
+          'An alarm depends on things we do not control: battery, volume, Do '
+              'Not Disturb, earphones and their battery, permissions, the '
+              'phone being switched off or restarted, software updates, and '
+              'phones that close apps to save power. Place alarms also depend '
+              'on GPS and network signal. Any of these can delay an alarm or '
+              'reminder, make it quiet, or stop it from ringing.',
+          'An alarm set to ring only in earphones makes no sound when none '
+              'are connected.',
+          'Do not rely on the app as your only way to wake up, take '
+              'medicine, catch a train or flight, or remember anything where '
+              'missing it could cause harm or loss. Set a second alarm on '
+              'another device. The app is not an emergency, safety or '
+              'navigation service.',
+        ]),
+        const LegalSection('Not medical advice', <String>[
+          'Sleep stages, scores, tips and snoring figures are estimates from '
+              'a phone\'s sensors, for general information only. The app is '
+              'not a medical device. It cannot detect, diagnose, treat or '
+              'rule out sleep apnoea or any other condition. If you are '
+              'worried about your sleep, or feel sleepy while driving or '
+              'working, see a doctor. Never delay medical care because of '
+              'something the app shows.',
+        ]),
+        const LegalSection('Use it safely', <String>[
+          'Do not set or answer alarms while driving. Keep the volume in '
+              'earphones at a level that is safe for your hearing. While the '
+              'phone charges at night, keep it uncovered, off flammable '
+              'surfaces and not under a pillow.',
+        ]),
+        const LegalSection('Use it fairly and lawfully', <String>[
+          'Use the app only for yourself. Do not use it to track, monitor or '
+              'record another person without their knowledge and consent. '
+              'Recording people without consent is illegal in many places; if '
+              'you switch on listening at night, getting consent from anyone '
+              'who may be heard is your responsibility.',
+          'Do not break the law with the app, try to harm it or others with '
+              'it, or present it as your own.',
+        ]),
+        const LegalSection('Your content', <String>[
+          'What you enter or record is yours. We never receive it, so we '
+              'cannot restore it: if you lose the phone, uninstall the app or '
+              'erase its data, it is gone unless you made a backup.',
         ]),
         const LegalSection(
           'Google Maps',
           <String>[
             'The map and place search are provided by Google. Your use of '
                 'them is subject to the Google Maps / Google Earth Additional '
-                'Terms of Service and the Google Privacy Policy.',
+                'Terms of Service and the Google Privacy Policy. Places and '
+                'maps can be wrong or out of date.',
           ],
           links: _googleLinks,
         ),
-        const LegalSection('The app is provided "as is"', <String>[
-          'The app is provided free of charge, "as is" and "as available", '
-              'without warranties of any kind, express or implied, including '
-              'fitness for a particular purpose.',
-          'To the fullest extent permitted by law, we are not liable for any '
-              'loss or damage arising from using or being unable to use the '
-              'app, including missed or late alarms. Nothing in these terms '
-              'limits rights you have under consumer law that cannot be '
-              'limited.',
+        const LegalSection('No warranty', <String>[
+          'The app is provided free of charge, "as is" and "as available". To '
+              'the fullest extent permitted by law, we give no warranties, '
+              'express or implied, including that it will be accurate, '
+              'uninterrupted, free of errors or fit for a particular purpose.',
         ]),
-        const LegalSection('Open source', <String>[
-          'The app includes open-source software and fonts used under their '
-              'own licences, listed under Settings > Open-source licences.',
+        const LegalSection('Limits of our liability', <String>[
+          'To the fullest extent permitted by law, we are not liable for '
+              'indirect or consequential loss, or for lost income, travel '
+              'costs, missed appointments, lost data or similar loss, arising '
+              'from using the app or not being able to use it, including '
+              'missed, late or silent alarms.',
+          'If we are liable all the same, our total liability is limited to '
+              'the amount you paid for the app in the twelve months before the '
+              'claim or 1,000 Indian rupees, whichever is higher.',
+          'Nothing in these terms excludes or limits liability for fraud, for '
+              'death or injury caused by negligence, or any other liability '
+              'or consumer right that the law does not allow to be excluded or '
+              'limited, including under India\'s Consumer Protection Act, '
+              '2019.',
         ]),
-        LegalSection('Changes and contact', <String>[
-          'We may update these terms; the current version is always in the '
-              'app. Effective ${LegalInfo.effectiveDate}.',
-          'Questions: ${LegalInfo.contactLine}',
+        const LegalSection('Changes and ending', <String>[
+          'We may update, change or stop offering the app. We may update '
+              'these terms; the current version is always in the app, with its '
+              'date. If a change matters, the app will point it out. By '
+              'using the app after that you accept it.',
+          'You can end this agreement at any time by uninstalling the app. '
+              'Your licence ends if you seriously break these terms. The '
+              'sections on medical advice, warranty, liability and law remain '
+              'in force afterwards.',
+        ]),
+        LegalSection('Law and disputes', <String>[
+          'These terms are governed by the laws of India. Please contact us '
+              'first; most problems can be settled that way. Otherwise '
+              '${LegalInfo.courts} have jurisdiction. If you are a consumer, '
+              'you keep the protection of the mandatory laws of the place '
+              'where you live, and may use the courts and consumer '
+              'commissions open to you there.',
+          'If one part of these terms turns out to be invalid, the rest '
+              'stays in force. Google is not a party to this agreement and is '
+              'not responsible for the app.',
+        ]),
+        LegalSection('Contact', <String>[
+          'Effective ${LegalInfo.effectiveDate}. Questions or complaints: '
+              '${LegalInfo.contactLine}',
         ]),
       ],
     );

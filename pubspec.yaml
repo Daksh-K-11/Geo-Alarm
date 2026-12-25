@@ -1,5 +1,5 @@
 name: geo_alarm
-description: Offline, location-based alarm clock. No backend, no cloud, no paid APIs.
+description: Alarms, reminders, sleep tracking and alarms for places. No backend, no cloud.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -74,16 +74,19 @@ flutter:
   uses-material-design: true
   assets:
     # Listed one by one so nothing else in the folder ships in the app.
-    - assets/sounds/classic.mp3
+    - assets/sounds/classic.wav
     - assets/sounds/radar.wav
     - assets/sounds/siren.wav
     - assets/sounds/chime.wav
     - assets/fonts/OFL-instrumentsans.txt
     - assets/fonts/OFL-bigshouldersdisplay.txt
     - assets/fonts/OFL-jetbrainsmono.txt
+    # Licences of the Android libraries (see lib/features/about/licences.dart).
+    - assets/licences/apache-2.0.txt
+    - assets/licences/gpl-2.0-ce.txt
 
   # "Survey" design language. All SIL Open Font License 1.1 (licences are
-  # registered with LicenseRegistry in main.dart).
+  # registered in lib/features/about/licences.dart).
   fonts:
     - family: BigShouldersDisplay
       fonts:

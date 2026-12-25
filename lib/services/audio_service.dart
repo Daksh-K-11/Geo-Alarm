@@ -197,7 +197,7 @@ class AudioService {
             RingtoneSource.bundled => player.setAsset(
                 BundledTones.pathFor(alarm.ringtoneName) ??
                     alarm.ringtonePath ??
-                    'assets/sounds/classic.mp3',
+                    'assets/sounds/classic.wav',
               ),
             RingtoneSource.customFile => player.setFilePath(
                 alarm.ringtonePath!,
@@ -205,7 +205,7 @@ class AudioService {
             RingtoneSource.none => null,
           },
       // Fallback 1: Bundled classic tone
-      () async => player.setAsset('assets/sounds/classic.mp3'),
+      () async => player.setAsset('assets/sounds/classic.wav'),
       // Fallback 2: system default alarm tone
       () async => player.setUrl(await _requireDefaultAlarmUri()),
     ];

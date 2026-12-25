@@ -162,6 +162,23 @@ class SettingsTable extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
 
+/// Finished nights.
+///
+/// `summary` is all that lists and trends need; `detail` (stages, movement
+/// and sounds per minute) is only read for a single night. Both are JSON,
+/// written and read by `SleepNight`.
+@DataClassName('SleepNightRow')
+class SleepNights extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get startAt => dateTime()();
+  DateTimeColumn get endAt => dateTime()();
+  TextColumn get summary => text()();
+  TextColumn get detail => text().withDefault(const Constant('{}'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
 /// The app's SQLite database.
 ///
 /// **Multi-isolate access.** The UI isolate and the foreground-service isolate
@@ -174,7 +191,7 @@ class SettingsTable extends Table {
 /// instance. So when the background isolate marks an alarm as ringing, the UI's
 /// stream will not notice on its own. `alarmListProvider` closes that gap by
 /// re-reading whenever the service emits an event — see its comment.
-@DriftDatabase(tables: <Type>[Alarms, SettingsTable])
+@DriftDatabase(tables: <Type>[Alarms, SettingsTable, SleepNights])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_open());
 
@@ -184,7 +201,7 @@ class AppDatabase extends _$AppDatabase {
   static const AppLogger _log = AppLogger('AppDatabase');
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -236,6 +253,19 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 5) {
             await m.addColumn(alarms, alarms.ringInEarphones);
+          }
+          if (from < 6) {
+            await m.createTable(sleepNights);
+          }
+          if (from < 7) {
+            // Classic is synthesised like the other tones now.
+            await customStatement(
+              'UPDATE alarms SET ringtone_path = ? WHERE ringtone_path = ?',
+              <Object>[
+                'assets/sounds/classic.wav',
+                'assets/sounds/classic.mp3'
+              ],
+            );
           }
         },
         beforeOpen: (OpeningDetails details) async {

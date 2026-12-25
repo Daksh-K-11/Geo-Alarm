@@ -1,7 +1,7 @@
 Bundled alarm tones (referenced by BundledTones in
 lib/core/constants/app_constants.dart):
 
-  classic.mp3  the original Classic tone
+  classic.wav  synthesised by tool/sounds/generate_tones.dart
   radar.wav    synthesised by tool/sounds/generate_tones.dart
   siren.wav    synthesised by tool/sounds/generate_tones.dart
   chime.wav    synthesised by tool/sounds/generate_tones.dart

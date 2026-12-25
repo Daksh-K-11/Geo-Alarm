@@ -87,7 +87,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
       context.pop();
       return;
     }
-    context.go(AppRoutes.home);
+    context.go(AppRoutes.places);
     if (!wasInApp) GeoAlarmNative.moveTaskToBack();
   }
 

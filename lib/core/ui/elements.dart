@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../constants/app_constants.dart';
 import '../theme/survey.dart';
 import 'controls.dart';
 import '../utils/time_format.dart';
@@ -30,7 +31,16 @@ class SectionLabel extends StatelessWidget {
             Container(width: 14, height: 1, color: s.inkFaint),
             const SizedBox(width: 10),
           ],
-          Text(label.toUpperCase(), style: s.mono(11, color: s.inkMuted)),
+          // Wraps on a small screen with large text instead of overflowing.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+            ),
+            child: Text(
+              label.toUpperCase(),
+              style: s.mono(11, color: s.inkMuted),
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(child: Container(height: 1, color: s.hairline)),
           if (trailing != null) ...<Widget>[
@@ -559,14 +569,22 @@ class Wordmark extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text('GEO', style: style),
+          Text(
+            AppConstants.appName.split(' ').first.toUpperCase(),
+            style: style,
+          ),
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 8),
             width: size / 2,
             height: size / 2,
             decoration: BoxDecoration(color: s.signal, shape: BoxShape.circle),
           ),
-          Text('ALARM', style: style),
+          // The dot sits between two words, or closes a single one.
+          if (AppConstants.appName.contains(' '))
+            Text(
+              AppConstants.appName.split(' ').skip(1).join(' ').toUpperCase(),
+              style: style,
+            ),
           if (trailing != null) ...<Widget>[
             const SizedBox(width: 14),
             trailing!,

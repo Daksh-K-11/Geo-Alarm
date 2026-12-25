@@ -426,10 +426,14 @@ class RailSelector<T> extends StatelessWidget {
                                     const SizedBox(width: 6),
                                   ],
                                   Flexible(
-                                    child: Text(
-                                      options[i].label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                    // Smaller, never cut: "Earphones" and
+                                    // "Earphones only" must stay different.
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        options[i].label,
+                                        maxLines: 1,
+                                      ),
                                     ),
                                   ),
                                 ],

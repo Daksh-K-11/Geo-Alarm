@@ -14,12 +14,10 @@ import 'package:geo_alarm/database/app_database.dart';
 import 'package:geo_alarm/features/alarms/data/drift_alarm_repository.dart';
 import 'package:geo_alarm/features/alarms/domain/alarm.dart';
 import 'package:geo_alarm/features/alarms/domain/alarm_enums.dart';
-import 'package:geo_alarm/features/alarms/domain/alarm_repository.dart';
 import 'package:geo_alarm/features/alarms/domain/geofence_evaluator.dart';
 import 'package:geo_alarm/features/location/data/place_search_service.dart';
 import 'package:geo_alarm/features/settings/data/drift_settings_repository.dart';
 import 'package:geo_alarm/features/settings/domain/app_settings.dart';
-import 'package:geo_alarm/features/settings/domain/settings_repository.dart';
 import 'package:geo_alarm/services/alarm_service.dart';
 import 'package:geo_alarm/services/audio_service.dart';
 import 'package:geo_alarm/services/notification_service.dart';
@@ -300,7 +298,7 @@ void main() {
       expect(old.ringInEarphones, isFalse); // v5 column, default off
       expect(
         (await repo.getById('classic'))!.ringtonePath,
-        'assets/sounds/classic.mp3',
+        'assets/sounds/classic.wav',
       );
 
       final AppSettings settings = await DriftSettingsRepository(db).load();

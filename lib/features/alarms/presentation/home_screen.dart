@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/survey.dart';
@@ -731,7 +732,7 @@ class _EmptyState extends StatelessWidget {
             delay: const Duration(milliseconds: 120),
             child: Text(
               'Drop a waypoint on the map and choose how close is close enough. '
-              'Geo Alarm rings the moment you arrive, even with the app closed '
+              '${AppConstants.appName} rings the moment you arrive, even with the app closed '
               'and the phone asleep.',
               textAlign: TextAlign.center,
               style: s.sans(

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import com.geoalarm.nativeplugin.sleep.WakeRingService
 import io.flutter.embedding.android.FlutterActivity
 
 /**
@@ -11,7 +12,7 @@ import io.flutter.embedding.android.FlutterActivity
  *
  * Lock-screen policy (security-relevant):
  *  * The activity may appear over the keyguard ONLY when it was launched by a
- *    ringing alarm's full-screen intent. Every other launch (launcher icon,
+ *    ringing alarm's full-screen intent (place alarm or wake alarm). Every other launch (launcher icon,
  *    monitoring notification, Dismiss action button) stays behind the
  *    keyguard, so a locked phone never exposes the user's saved places.
  *  * The keyguard is NOT dismissed: like the stock Clock app the alarm is shown
@@ -36,6 +37,9 @@ class MainActivity : FlutterActivity() {
 
         /** Payload of non-alarm notifications (monitoring card, warnings). */
         const val HOME_PAYLOAD = "home"
+
+        /** A ringing wake alarm's full-screen intent (geo_alarm_native). */
+        const val ACTION_WAKE = "com.geoalarm.app.WAKE"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,9 +54,13 @@ class MainActivity : FlutterActivity() {
 
     private fun applyLockScreenPolicy(intent: Intent?) {
         val payload = intent?.getStringExtra(PAYLOAD)
-        val isAlarmLaunch = intent?.action == SELECT_NOTIFICATION &&
+        val isPlaceAlarm = intent?.action == SELECT_NOTIFICATION &&
             !payload.isNullOrEmpty() &&
             payload != HOME_PAYLOAD
+        // This activity is exported, so another app could send ACTION_WAKE:
+        // believe it only while a wake alarm really rings.
+        val isAlarmLaunch = isPlaceAlarm ||
+            (intent?.action == ACTION_WAKE && WakeRingService.running)
         setShowOverLockScreen(isAlarmLaunch)
     }
 
