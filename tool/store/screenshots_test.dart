@@ -403,7 +403,7 @@ class _FeatureGraphic extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Every alarm.\nOne app.',
+                  'Right time.\nRight place.',
                   style: s.display(84, color: const Color(IconGeometry.dot)),
                 ),
                 const SizedBox(height: 16),

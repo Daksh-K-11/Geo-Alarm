@@ -9,7 +9,8 @@ days: Google reviews location apps by hand.
 
 Decided on 25 December 2026:
 
-- **Name:** Vigil. It lives in `AppConstants.appName` and in `app_name` in
+- **Name:** Vigil on the phone, "Vigil: Right Time, Right Place" on Google Play
+  (exactly the 30 characters Play allows). The short name lives in `AppConstants.appName` and in `app_name` in
   `android/app/src/main/res/values/strings.xml`.
 - **Package id:** `com.vigilalarm.app`. **It can never change after the first
   upload.** The Kotlin `namespace` stays `com.geoalarm.app`; users never see it.
@@ -110,7 +111,7 @@ one screen density); see the README for the measured size.
 ## 4. Create the app in Play Console
 
 [Play Console](https://play.google.com/console) > *Create app*: name
-**Vigil**, type **App**, **Free**, accept the declarations.
+**Vigil: Right Time, Right Place**, type **App**, **Free**, accept the declarations.
 
 > **New personal developer accounts:** before production, Google requires a
 > **closed test with at least 12 testers for 14 days**. Start that early
@@ -124,7 +125,7 @@ one screen density); see the README for the measured size.
 *Grow users* > *Store presence* > *Main store listing*. Everything below is
 ready to paste.
 
-**App name** (30 max): `Vigil: Alarm, Sleep & Places`
+**App name** (30 max): `Vigil: Right Time, Right Place`
 
 **Short description** (80 max):
 `Alarms, reminders, sleep tracking and alarms for places. Private, offline.`
@@ -132,7 +133,7 @@ ready to paste.
 **Full description:**
 
 ```
-Every alarm you need, in one private app.
+Right time. Right place. Every alarm you need, in one private app.
 
 ALARMS AND REMINDERS
 • Alarms for any time of day: once, on a date or on chosen days.

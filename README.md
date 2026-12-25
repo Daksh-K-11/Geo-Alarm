@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="store/feature_graphic.png" alt="Vigil: every alarm, one app" width="100%">
+  <img src="store/feature_graphic.png" alt="Vigil: Right Time, Right Place" width="100%">
 </p>
 
-<h1 align="center">Vigil</h1>
+<h1 align="center">Vigil: Right Time, Right Place</h1>
 
 <p align="center">
-  <b>Wakes you at the right moment, and at the right place.</b><br>
+  <b>Rings at the right time, and at the right place.</b><br>
   Alarms, reminders, sleep tracking and alarms for places, in one private app.
 </p>
 
