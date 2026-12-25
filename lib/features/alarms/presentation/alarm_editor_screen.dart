@@ -273,7 +273,7 @@ class _AlarmEditorScreenState extends ConsumerState<AlarmEditorScreen> {
       final Alarm toSave = draft.copyWith(
         title: _title.text.trim().isEmpty
             ? (draft.address.isEmpty
-                ? 'Geo alarm'
+                ? 'Place alarm'
                 : draft.address.split(',').first)
             : _title.text.trim(),
         // Saving re-arms the alarm from scratch: a pending distance snooze

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-/// Geometry of the Geo Alarm icon ("Entering"), in the 108 x 108
+/// Geometry of the Vigil icon ("Entering"), in the 108 x 108
 /// adaptive-icon canvas (the launcher shows roughly the central 72 x 72 and
 /// guarantees the central circle of diameter 66).
 ///

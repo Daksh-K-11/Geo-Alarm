@@ -116,7 +116,8 @@ void main() {
       ].join('\n');
       expect(all, isNot(contains('TODO')));
       expect(all, isNot(contains('[')));
-      expect(all, contains('Google Play listing'));
+      expect(all, contains(LegalInfo.contactLine));
+      expect(all, contains(LegalInfo.who));
     }
   });
 }

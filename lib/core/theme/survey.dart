@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// "Survey": the Geo Alarm design language.
+/// "Survey": the Vigil design language.
 ///
 /// A field-instrument / topographic-map aesthetic instead of stock Material:
 /// paper and ink by day, graphite by night, one vermilion *signal* colour for

@@ -317,7 +317,8 @@ void main() {
           expect(
             text.split('\n').where(
                   (String l) =>
-                      l.contains('Geo Alarm') && !l.trim().startsWith('//'),
+                      RegExp('Geo Alarm|Vigil').hasMatch(l) &&
+                      !l.trim().startsWith('//'),
                 ),
             isEmpty,
             reason: f.path,

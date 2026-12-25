@@ -284,7 +284,7 @@ class AppDatabase extends _$AppDatabase {
           'getApplicationDocumentsDirectory failed or timed out ($e), using fallback path',
         );
         if (Platform.isAndroid) {
-          dir = Directory('/data/user/0/com.geoalarm.app/app_flutter');
+          dir = Directory('/data/user/0/com.vigilalarm.app/app_flutter');
           if (!dir.existsSync()) {
             dir.createSync(recursive: true);
           }
@@ -302,7 +302,7 @@ class AppDatabase extends _$AppDatabase {
                 .path;
       } catch (_) {
         if (Platform.isAndroid) {
-          sqlite3.tempDirectory = '/data/user/0/com.geoalarm.app/cache';
+          sqlite3.tempDirectory = '/data/user/0/com.vigilalarm.app/cache';
         }
       }
 

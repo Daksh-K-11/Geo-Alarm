@@ -1,4 +1,4 @@
-// Generates every Geo Alarm icon asset from icon_geometry.dart.
+// Generates every Vigil icon asset from icon_geometry.dart.
 //
 //   flutter test tool/app_icon/generate_icon_test.dart
 //

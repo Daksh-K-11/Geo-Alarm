@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 const AppIdentity _identity = AppIdentity(
-  packageName: 'com.geoalarm.app',
+  packageName: 'com.vigilalarm.app',
   sha1: 'F2916767',
   mapsApiKey: 'AIzaTestKey',
 );
@@ -73,7 +73,7 @@ void main() {
         captured.headers['X-Goog-FieldMask'],
         PlaceSearchService.fieldMask,
       );
-      expect(captured.headers['X-Android-Package'], 'com.geoalarm.app');
+      expect(captured.headers['X-Android-Package'], 'com.vigilalarm.app');
       expect(captured.headers['X-Android-Cert'], 'F2916767');
     });
 

@@ -77,7 +77,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
   /// to where they were in it. If the alarm is what brought the app up (lock
   /// screen, screen off, another app, the notification), the app steps aside
   /// and the user is back to whatever was there before: handling an alarm
-  /// never strands them inside Geo Alarm.
+  /// never strands them inside Vigil.
   void _leave() {
     if (_left || !mounted) return;
     _left = true;

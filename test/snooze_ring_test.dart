@@ -369,7 +369,7 @@ void main() {
       late http.Request sent;
       final PlaceSearchService service = PlaceSearchService(
         identity: () async => const AppIdentity(
-          packageName: 'com.geoalarm.app',
+          packageName: 'com.vigilalarm.app',
           sha1: 'AB',
           mapsApiKey: 'k',
         ),
@@ -390,7 +390,7 @@ void main() {
       expect(sent.url.path, '/v1/places/ChIJabc');
       expect(sent.url.queryParameters['sessionToken'], 'tok');
       expect(sent.headers['X-Goog-FieldMask'], 'location,formattedAddress');
-      expect(sent.headers['X-Android-Package'], 'com.geoalarm.app');
+      expect(sent.headers['X-Android-Package'], 'com.vigilalarm.app');
       expect(
         result.fold(onOk: (p) => p.address, onFailure: (f) => f.message),
         'Chennai Central, Periamet, Chennai',

@@ -123,7 +123,7 @@ final WakeAlarm _pills = _timer(
 );
 
 final List<WakeAlarm> _timers = <WakeAlarm>[
-  _timer(AlarmKind.wake, 'w', 6, 45, '', days: <int>{1, 2, 3, 4, 5}),
+  _timer(AlarmKind.wake, 'w', 6, 45, '', days: <int>{1, 2, 3, 4, 5, 6, 7}),
   _timer(
     AlarmKind.alarm,
     'a1',
@@ -219,6 +219,9 @@ Future<void> _shoot(
 
   await tester.pumpWidget(
     ProviderScope(
+      // A new container per shot: Riverpod keeps the state of the first one
+      // when only the overrides change.
+      key: UniqueKey(),
       overrides: <Override>[
         alarmRepositoryProvider.overrideWithValue(repo),
         settingsRepositoryProvider.overrideWithValue(MemorySettings()),

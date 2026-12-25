@@ -1,35 +1,34 @@
-# Shipping Geo Alarm to Google Play
+# Shipping Vigil to Google Play
 
 A start-to-finish checklist of what only the account owner can do. Allow a few
 days: Google reviews location apps by hand.
 
 ---
 
-## 0. Decide first
+## 0. Decided, and still open
 
-1. **Name.** "Geo Alarm" is a working title. To rename the app:
-   - `AppConstants.appName` in `lib/core/constants/app_constants.dart`;
-   - `app_name` in `android/app/src/main/res/values/strings.xml`;
-   - `applicationId` in `android/app/build.gradle.kts`, and the package in the
-     restrictions of the Maps key (step 1). **The id can never change after the
-     first upload.** `namespace` and the Kotlin packages can stay as they are;
-   - then regenerate: legal pages, screenshots and feature graphic (step 2, 5).
-   Search the Play Store and the trademark registers of the countries you sell
-   in (India: IP India, classes 9 and 42) before you settle.
-2. **Icon.** Ideas are in `store/logo_suggestions/index.html`. The icon is
-   drawn by `tool/app_icon/`; it is not changed until one is chosen.
-3. **Who you are.** Set `LegalInfo.publisher` and `LegalInfo.contactEmail` in
-   `lib/features/about/legal.dart`, and `courtCity` if you want one. Terms
-   that do not say who they are with are weak.
-4. **A lawyer.** The terms and privacy policy were written with care for India
+Decided on 25 December 2026:
+
+- **Name:** Vigil. It lives in `AppConstants.appName` and in `app_name` in
+  `android/app/src/main/res/values/strings.xml`.
+- **Package id:** `com.vigilalarm.app`. **It can never change after the first
+  upload.** The Kotlin `namespace` stays `com.geoalarm.app`; users never see it.
+- **Publisher and contact:** in `LegalInfo` (`lib/features/about/legal.dart`).
+  Use the same developer name in Play Console.
+
+Still open, and only you can do them:
+
+1. **The name.** Other apps called Vigil exist. Search the trademark registers
+   of the countries you publish in (India: IP India, classes 9 and 42).
+2. **A lawyer.** The terms and privacy policy were written with care for India
    (Contract Act, Consumer Protection Act 2019, DPDP Act 2023), but not by a
-   lawyer. Have one read them before launch.
-5. **Real nights and trips.** Test on at least two real phones, one of them a
+   lawyer. Have one read them before the public launch.
+3. **Real nights and trips.** Test on at least two real phones, one of them a
    Xiaomi, Oppo, Vivo or Samsung: overnight, locked, on battery, with Bluetooth
    earphones, and on a real journey. An emulator cannot show what a phone maker
-   does to background apps.
+   does to background apps. The closed test is a good time for this.
 
-Then run the check. It fails until these are filled in:
+Then run the check. It fails if a release detail is missing:
 
 ```bash
 flutter test tool/release/release_check_test.dart
@@ -47,7 +46,11 @@ what it can spend.
 In [Google Cloud Console](https://console.cloud.google.com/) > *APIs & Services*
 > *Credentials* > your key:
 
-1. **Application restrictions → Android apps.** Add package `com.geoalarm.app`
+> Checked on 25 December 2026: the key accepts `com.vigilalarm.app` with the
+> upload key and refuses other apps. The **Play app signing** SHA-1 below still
+> has to be added after the first upload.
+
+1. **Application restrictions → Android apps.** Add package `com.vigilalarm.app`
    with **each** SHA-1 below:
    - your **upload key** (`android/upload-keystore.jks`):
      `keytool -list -v -keystore android/upload-keystore.jks -alias upload`
@@ -107,7 +110,7 @@ one screen density); see the README for the measured size.
 ## 4. Create the app in Play Console
 
 [Play Console](https://play.google.com/console) > *Create app*: name
-**Geo Alarm**, type **App**, **Free**, accept the declarations.
+**Vigil**, type **App**, **Free**, accept the declarations.
 
 > **New personal developer accounts:** before production, Google requires a
 > **closed test with at least 12 testers for 14 days**. Start that early
@@ -121,7 +124,7 @@ one screen density); see the README for the measured size.
 *Grow users* > *Store presence* > *Main store listing*. Everything below is
 ready to paste.
 
-**App name** (30 max): `Geo Alarm: Alarm & Reminders`
+**App name** (30 max): `Vigil: Alarm, Sleep & Places`
 
 **Short description** (80 max):
 `Alarms, reminders, sleep tracking and alarms for places. Private, offline.`
@@ -147,10 +150,10 @@ SLEEP AND WAKE
 • Bring nights from another tracker as CSV. Export yours any time.
 
 ALARMS FOR PLACES
-Fall asleep on the train. Geo Alarm wakes you at your stop.
+Fall asleep on the train. Vigil wakes you at your stop.
 
 Set an alarm for a place, not a time. When you get within the distance you
-choose, Geo Alarm rings, even with the screen off and the app closed.
+choose, Vigil rings, even with the screen off and the app closed.
 
 PRIVATE BY DESIGN
 • Alarms, sleep, sounds and location stay on your phone. Location is checked there
@@ -170,11 +173,11 @@ BUILT FOR REAL TRIPS
 • Stop or snooze right from the notification.
 • Paper and Night themes. Works on phones and tablets, in any orientation.
 
-Sleep stages are estimates from movement. Geo Alarm is not a medical device.
+Sleep stages are estimates from movement. Vigil is not a medical device.
 
 Please note: alarms depend on battery and your phone's power settings, and
 location alarms also on GPS signal. Do not rely on
-Geo Alarm as your only way to wake up, or for medicine.
+Vigil as your only way to wake up, or for medicine.
 ```
 
 **Graphics** (all in `store/`):

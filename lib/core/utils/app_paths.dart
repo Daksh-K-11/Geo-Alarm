@@ -16,7 +16,7 @@ class AppPaths {
   /// Only used if `path_provider` itself fails (very rare OEM bugs); it is the
   /// value `getTemporaryDirectory()` returns for the primary user anyway, so
   /// behaviour is never worse than before.
-  static const String _legacyCacheDir = '/data/user/0/com.geoalarm.app/cache';
+  static const String _legacyCacheDir = '/data/user/0/com.vigilalarm.app/cache';
 
   /// Cross-isolate marker written when the user taps *Dismiss* on the alarm
   /// notification while the UI is not running.

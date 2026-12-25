@@ -1,4 +1,4 @@
-# Geo Alarm: Privacy policy
+# Vigil: Privacy policy
 
 _Effective 25 December 2026_
 
@@ -6,7 +6,7 @@ _Effective 25 December 2026_
 
 ## Who we are
 
-This policy explains how Geo Alarm ("the app"), published by the developer of Geo Alarm ("we"), handles your information. It applies from 25 December 2026.
+This policy explains how Vigil ("the app"), published by Daksh Of All Trades ("we"), handles your information. It applies from 25 December 2026.
 
 We run no servers for the app. We do not receive, store or see your alarms, reminders, sleep, sound recordings, location or anything else you do in it.
 
@@ -77,7 +77,7 @@ Your data stays on the phone until you delete it. You can edit or delete every a
 
 Laws such as India's Digital Personal Data Protection Act, 2023 and the GDPR in Europe give you rights over your personal data, such as to see it, correct it, erase it, take it with you, withdraw consent and complain. Because your data is only on your phone, you can do all of this yourself: the app shows it, lets you change, export and delete it, and Android's settings let you take back any permission at any time.
 
-If something about your data worries you, tell us first and we will answer as soon as we can. Contact the developer through the email address shown on Geo Alarm's Google Play listing. You may also turn to your data protection authority; in India, the Data Protection Board of India.
+If something about your data worries you, tell us first and we will answer as soon as we can. Email khinvasara.daksh@gmail.com. You may also turn to your data protection authority; in India, the Data Protection Board of India.
 
 ## Security
 
@@ -91,5 +91,5 @@ The app is meant for adults and is not directed at children. Anyone under 18 may
 
 If this policy changes, the new version will be in the app and on its Play listing, with a new effective date. If the app ever starts to handle your data differently, it will tell you, and ask where the law requires it, before it does.
 
-Questions, requests or complaints: Contact the developer through the email address shown on Geo Alarm's Google Play listing.
+Questions, requests or complaints: Email khinvasara.daksh@gmail.com.
 

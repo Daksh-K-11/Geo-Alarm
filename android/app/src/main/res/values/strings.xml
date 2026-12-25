@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Shown under the icon. Keep in step with AppConstants.appName (Dart). -->
-    <string name="app_name">Geo Alarm</string>
+    <string name="app_name">Vigil</string>
 </resources>

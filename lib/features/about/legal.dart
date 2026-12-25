@@ -19,10 +19,10 @@ class LegalInfo {
   const LegalInfo._();
 
   /// e.g. "Jane Doe" or "Acme Apps Pvt Ltd". Empty = "the developer".
-  static const String publisher = '';
+  static const String publisher = 'Daksh Of All Trades';
 
   /// A support address to show in the app. Empty = use the Play listing.
-  static const String contactEmail = '';
+  static const String contactEmail = 'khinvasara.daksh@gmail.com';
 
   /// The city whose courts hear disputes, e.g. "Mumbai". Empty = the
   /// competent courts in India, wherever that is.

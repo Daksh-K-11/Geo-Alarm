@@ -81,8 +81,8 @@ class AppConstants {
 
   /// The one place the name lives in Dart. To rename the app, change this and
   /// `app_name` in android/app/src/main/res/values/strings.xml; see
-  /// "Renaming" in docs/PLAY_STORE.md.
-  static const String appName = 'Geo Alarm';
+  /// "Name" in docs/PLAY_STORE.md.
+  static const String appName = 'Vigil';
 
   /// SQLite file name (without extension).
   static const String databaseName = 'geo_alarm';

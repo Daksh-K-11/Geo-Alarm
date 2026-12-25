@@ -1,4 +1,4 @@
-# Geo Alarm
+# Vigil
 
 A sleep and location alarm clock for Android. No backend, no Firebase, no cloud
 database, no account. Alarms live in a local SQLite (Drift) database on the
@@ -48,7 +48,7 @@ Without it the build still succeeds, but the map is blank (the picker shows a
 In Google Cloud Console:
 
 1. **Enable APIs:** *Maps SDK for Android* and *Places API (New)*.
-2. **Application restriction:** *Android apps*, package `com.geoalarm.app`,
+2. **Application restriction:** *Android apps*, package `com.vigilalarm.app`,
    with **each** of these SHA-1 fingerprints:
    * upload key: `2E:2E:75:F3:3F:67:70:FB:62:AC:94:39:F8:9D:E1:16:A9:12:23:E0`
    * debug key (this PC): `F2:91:67:67:22:78:7A:22:1F:25:90:77:B3:97:8C:0E:F7:74:08:04`
@@ -346,9 +346,9 @@ process. The app exposes a one-tap shortcut to each vendor's autostart screen in
 | **Xiaomi / Redmi / POCO (MIUI, HyperOS)** | Foreground services are killed on Recents-swipe unless the app is locked; autostart is off by default | Security → Permissions → **Autostart** on; Battery saver → **No restrictions**; lock the app in Recents (pull down on the card) |
 | **Oppo / Realme (ColorOS)** | Aggressive Doze; background location revoked silently | Settings → Battery → **Allow background activity** + **Startup manager** on |
 | **Vivo / iQOO (Funtouch/OriginOS)** | Background high-power consumption killer | Battery → **High background power consumption** allow-list; Autostart on |
-| **Huawei / Honor (EMUI)** | "Protected apps" required | Battery → App launch → set Geo Alarm to **Manage manually** (all three toggles on) |
+| **Huawei / Honor (EMUI)** | "Protected apps" required | Battery → App launch → set Vigil to **Manage manually** (all three toggles on) |
 | **Samsung (One UI)** | "Put unused apps to sleep" | Battery → Background usage limits → add to **Never sleeping apps** |
-| **OnePlus (OxygenOS)** | Advanced optimisation | Battery → **Don't optimise** for Geo Alarm |
+| **OnePlus (OxygenOS)** | Advanced optimisation | Battery → **Don't optimise** for Vigil |
 
 Also universal: if the user denies **"Allow all the time"** location, Android
 gives the service only coarse, throttled updates while backgrounded, and alarms

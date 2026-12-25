@@ -1,5 +1,5 @@
 name: geo_alarm_native
-description: Native Android glue for Geo Alarm (wake lock, alarm stream, system ringtone, OEM settings).
+description: Native Android glue for Vigil (wake lock, alarm stream, system ringtone, OEM settings).
 version: 1.0.0
 publish_to: "none"
 

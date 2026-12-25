@@ -1,4 +1,4 @@
-# Geo Alarm: Terms of use
+# Vigil: Terms of use
 
 _Effective 25 December 2026_
 
@@ -6,7 +6,7 @@ _Effective 25 December 2026_
 
 ## This is an agreement
 
-These terms are an agreement between you and the developer of Geo Alarm ("we") about your use of Geo Alarm ("the app"). You accept them when you finish the introduction, or by using the app. If you do not agree, do not use the app and uninstall it.
+These terms are an agreement between you and Daksh Of All Trades ("we") about your use of Vigil ("the app"). You accept them when you finish the introduction, or by using the app. If you do not agree, do not use the app and uninstall it.
 
 You must be 18 or older and able to enter into a contract. If you are younger, a parent or guardian must agree to these terms for you.
 
@@ -73,5 +73,5 @@ If one part of these terms turns out to be invalid, the rest stays in force. Goo
 
 ## Contact
 
-Effective 25 December 2026. Questions or complaints: Contact the developer through the email address shown on Geo Alarm's Google Play listing.
+Effective 25 December 2026. Questions or complaints: Email khinvasara.daksh@gmail.com.
 

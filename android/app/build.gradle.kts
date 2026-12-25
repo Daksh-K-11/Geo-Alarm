@@ -49,7 +49,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.geoalarm.app"
+        // Permanent once uploaded to Play. The namespace above is only internal.
+        applicationId = "com.vigilalarm.app"
         // 24 is required by google_maps_flutter_android.
         minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = 36
