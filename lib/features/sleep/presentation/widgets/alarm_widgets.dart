@@ -15,6 +15,7 @@ import '../../domain/sleep_engine.dart';
 import '../../domain/sleep_night.dart';
 import '../../domain/sleep_state.dart';
 import '../../domain/wake_alarm.dart';
+import 'app_widgets.dart';
 import 'charts.dart';
 
 /// `in 7 h 20`, `now`.
@@ -44,13 +45,14 @@ mixin AlarmActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (!await attempt(() => engine.deleteAlarm(a.id)) || !mounted) return;
     showSurveyToast(
       context,
-      '${a.isReminder ? a.title : a.time} deleted',
+      '${a.isReminder || a.isApp ? a.title : a.time} deleted',
       actionLabel: 'UNDO',
       onAction: () => attempt(() => engine.saveAlarm(a)),
     );
   }
 
   Future<void> _toggle(WakeAlarm a, bool on) async {
+    if (on && a.isApp && !await ensureAppAccess(context, ref)) return;
     final DateTime now = DateTime.now();
     final WakeAlarm next = a.switched(on: on, now: now);
     if (!await attempt(() => engine.saveAlarm(next)) || !on || !mounted) return;
@@ -58,15 +60,22 @@ mixin AlarmActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (at != null) showSurveyToast(context, 'Rings ${untilLabel(at, now)}');
   }
 
-  Widget alarmRow(WakeAlarm a) => AlarmRow(
-        alarm: a,
-        onTap: () => context.push(AppRoutes.editWake(a.id)),
-        onToggle: (bool on) => _toggle(a, on),
-        onSkip: () => attempt(() => engine.skipNext(a.id)),
-        onUnskip: () =>
-            attempt(() => engine.saveAlarm(a.copyWith(skipUntil: 0))),
-        onDelete: () => deleteAlarm(a),
-      );
+  Widget alarmRow(WakeAlarm a) => a.isApp
+      ? AppAlarmRow(
+          alarm: a,
+          onTap: () => context.push(AppRoutes.editWake(a.id)),
+          onToggle: (bool on) => _toggle(a, on),
+          onDelete: () => deleteAlarm(a),
+        )
+      : AlarmRow(
+          alarm: a,
+          onTap: () => context.push(AppRoutes.editWake(a.id)),
+          onToggle: (bool on) => _toggle(a, on),
+          onSkip: () => attempt(() => engine.skipNext(a.id)),
+          onUnskip: () =>
+              attempt(() => engine.saveAlarm(a.copyWith(skipUntil: 0))),
+          onDelete: () => deleteAlarm(a),
+        );
 
   Widget snoozeNotice(SnoozeState z) => NoticeCard(
         title: 'Snoozed until ${clockOf(z.until)}',

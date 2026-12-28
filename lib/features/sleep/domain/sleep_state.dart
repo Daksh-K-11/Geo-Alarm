@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'app_trigger.dart';
 import 'wake_alarm.dart';
 
 /// Preferences of the sleep side (kept by the native engine, which needs them
@@ -153,6 +154,7 @@ class SleepSnapshot {
     this.checkAsked = false,
     this.silenced = false,
     this.exact = true,
+    this.appAccess = const AppAccess(),
   });
 
   factory SleepSnapshot.fromJson(Map<String, dynamic> j) {
@@ -213,6 +215,11 @@ class SleepSnapshot {
       checkAsked: map(j['check'])?['asked'] as bool? ?? false,
       silenced: j['silenced'] as bool? ?? false,
       exact: j['exact'] as bool? ?? true,
+      appAccess: AppAccess(
+        supported: map(j['appAccess'])?['supported'] as bool? ?? true,
+        granted: map(j['appAccess'])?['granted'] as bool? ?? false,
+        consent: map(j['appAccess'])?['consent'] as bool? ?? false,
+      ),
     );
   }
 
@@ -239,6 +246,8 @@ class SleepSnapshot {
 
   /// Android lets the app ring at an exact minute.
   final bool exact;
+
+  final AppAccess appAccess;
 
   /// Alarms and reminders, without anything to do with sleep.
   List<WakeAlarm> ofKind(AlarmKind kind) => <WakeAlarm>[

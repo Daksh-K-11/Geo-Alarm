@@ -34,6 +34,7 @@ class WakeReceiver : BroadcastReceiver() {
                 }
                 ACTION_UP -> WakeController.stopSnoozed(context, id)
                 ACTION_SKIP -> WakeController.skipNext(context, id)
+                RESUME -> WakeController.resumeRing(context, retry = false)
                 CHECK_ASK -> WakeController.askStillUp(context)
                 CHECK_FAIL -> WakeController.checkFailed(context)
                 ACTION_CHECK_OK -> WakeController.confirmUp(context)
@@ -70,6 +71,7 @@ class WakeReceiver : BroadcastReceiver() {
         const val EXTRA_AT = "at"
         const val FIRE = P + "FIRE"
         const val SNOOZE_OVER = P + "SNOOZE_OVER"
+        const val RESUME = P + "RESUME"
         const val UPCOMING = P + "UPCOMING"
         const val BEDTIME = P + "BEDTIME"
         const val CHECK_ASK = P + "CHECK_ASK"

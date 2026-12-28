@@ -40,8 +40,9 @@ class SleepTransfer {
   static const String _format = 'alarm-sleep-backup';
   static const Set<String> _formats = <String>{_format, 'geo-alarm-sleep'};
 
-  /// Newest layout this version can read.
-  static const int _version = 2;
+  /// Newest layout this version can read. 3 has app alarms, which older
+  /// versions would mistake for wake alarms.
+  static const int _version = 3;
 
   static String backup({
     required List<SleepNight> nights,
@@ -51,7 +52,7 @@ class SleepTransfer {
   }) =>
       jsonEncode(<String, dynamic>{
         'format': _format,
-        'version': _version,
+        'version': alarms.any((WakeAlarm a) => a.isApp) ? _version : 2,
         'settings': settings.toJson(),
         'alarms': <Object>[
           for (final WakeAlarm a in alarms)

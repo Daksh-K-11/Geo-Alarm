@@ -141,6 +141,12 @@ ALARMS AND REMINDERS
 • Earphones: ring only where you hear it, with the speaker as a fallback or never.
 • Two at the same time take turns. Nothing is lost.
 
+ALARMS FOR APPS
+• Pick an app, and its notification rings like a real alarm.
+• Any notification, only from one person, or only with your words.
+• Only on the days and hours you choose, and quiet in between.
+• Optional. Read on your phone, only for apps you chose, never stored.
+
 SLEEP AND WAKE
 • Smart wake: rings in light sleep, up to 45 minutes before your time.
 • Puzzles, limited snoozes and a "Still up?" check for heavy sleepers.
@@ -157,8 +163,8 @@ Set an alarm for a place, not a time. When you get within the distance you
 choose, Vigil rings, even with the screen off and the app closed.
 
 PRIVATE BY DESIGN
-• Alarms, sleep, sounds and location stay on your phone. Location is checked there
-  and never leaves it.
+• Alarms, sleep, sounds, notifications and location stay on your phone. Location
+  and notifications are checked there and never leave it.
 • No account, no ads, no analytics, no tracking.
 • No cloud. Back up to a file of your own when you want.
 
@@ -273,6 +279,22 @@ Then fill in:
 - **Microphone** (`RECORD_AUDIO`): asked only when the user switches on
   "Listen for snoring", after an in-app explanation. Audio stays on the phone,
   so it is *not* "collected" in the Data safety form.
+- **Notification access** (`BIND_NOTIFICATION_LISTENER_SERVICE`, new in 1.1.0):
+  on 28 December 2026 Google's permissions policy named no declaration form for
+  it. What the User Data policy does require is built in: a disclosure inside
+  the app, right before Android's switch, agreed to with a tap. Check:
+  - *Data safety*: nothing to add. Data only processed on the phone is not
+    "collected", and neither notifications nor the list of apps leave it.
+  - The store description has to mention the feature (see step 5).
+  - If a reviewer asks: *"Users can choose an app whose notifications should
+    ring an alarm, for all or for certain words. The listener reads only the
+    chosen apps' notifications, in memory, on the device. Nothing is stored or
+    transmitted. It is optional, off by default, needs consent on an in-app
+    disclosure, and disconnects while no such alarm is on."* Offer a video:
+    Alarms > *Add an app alarm* > the disclosure > *Agree* > Android's switch >
+    pick an app > Save > a notification arrives > it rings.
+- **Installed apps**: the app uses a `<queries>` entry for launcher apps, not
+  `QUERY_ALL_PACKAGES`, so that declaration does not apply.
 - **Full-screen intent** (`USE_FULL_SCREEN_INTENT`): use case **Alarm**.
 - **Battery optimisation exemption** (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`):
   if asked, explain the alarm must survive Doze to ring on time. Google
@@ -289,6 +311,21 @@ Then fill in:
 2. After the 14-day closed test (new personal accounts), *Production* >
    *Create release* > promote the same build.
 3. Review usually takes 1 to 7 days for apps with background location.
+
+## Updating to 1.1.0 (app alarms)
+
+1. **Push `docs/` first**: the privacy policy at the public URL must already
+   describe notification access when Google reviews the update.
+2. Update the full description (step 5) and the screenshots (`store/screenshots`).
+3. Upload the new `.aab` to a testing track, try app alarms on a real phone,
+   then promote it. Release notes, ready to paste:
+
+   ```
+   New: app alarms. Pick an app, and its notification rings like a real alarm:
+   any notification, only from one person, or only with your words. Set days,
+   hours and a quiet time. Optional and off until you agree; notifications are
+   read on your phone and never stored. The privacy policy and terms are updated.
+   ```
 
 ## After launch
 

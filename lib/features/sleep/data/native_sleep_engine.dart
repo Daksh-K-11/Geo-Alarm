@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../../../core/utils/app_logger.dart';
+import '../domain/app_trigger.dart';
 import '../domain/sleep_engine.dart';
 import '../domain/sleep_state.dart';
 import '../domain/wake_alarm.dart';
@@ -162,4 +163,31 @@ class NativeSleepEngine implements SleepEngine {
 
   @override
   Future<void> eraseAll() => _do('eraseAll');
+
+  @override
+  Future<void> setAppConsent({required bool agreed}) =>
+      _do('setAppConsent', <String, dynamic>{'agreed': agreed});
+
+  @override
+  Future<bool> openAppAccess() async =>
+      await _methods.invokeMethod<bool>('openAppAccess') ?? false;
+
+  @override
+  Future<List<InstalledApp>> installedApps() async {
+    final List<Map<dynamic, dynamic>> raw = await _methods
+            .invokeListMethod<Map<dynamic, dynamic>>('installedApps') ??
+        const <Map<dynamic, dynamic>>[];
+    return <InstalledApp>[
+      for (final Map<dynamic, dynamic> a in raw)
+        InstalledApp(a['package'] as String, a['name'] as String),
+    ]..sort(
+        (InstalledApp a, InstalledApp b) =>
+            a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
+  }
+
+  @override
+  Future<Uint8List?> appIcon(String package) =>
+      _methods.invokeMethod<Uint8List>(
+          'appIcon', <String, dynamic>{'package': package});
 }

@@ -7,8 +7,8 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * One alarm that rings at a time, as edited in the app: a wake alarm, a plain
- * alarm or a reminder (see [kind]). Backed by the JSON the UI wrote.
+ * One alarm, as edited in the app: a wake alarm, a plain alarm, a reminder or
+ * one set off by another app's notification (see [kind]). Backed by the JSON the UI wrote.
  */
 class WakeAlarm(val json: JSONObject) {
     val id: String get() = json.getString("id")
@@ -20,13 +20,37 @@ class WakeAlarm(val json: JSONObject) {
         get() = json.optJSONArray("days")
             ?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() } ?: emptySet()
 
-    /** `wake` (also what older data means), `alarm` or `reminder`. */
+    /** `wake` (also what older data means), `alarm`, `reminder` or `app`. */
     val kind: String get() = json.optString("kind", WAKE)
 
     /** Only these know about sleep: smart wake, bedtime, ending the night. */
-    val isWake: Boolean get() = kind != ALARM && kind != REMINDER
+    val isWake: Boolean get() = kind != ALARM && kind != REMINDER && kind != APP
     val isReminder: Boolean get() = kind == REMINDER
     val note: String get() = json.optString("note")
+
+    /** Rings when another app shows a notification, never at a time. */
+    val isApp: Boolean get() = kind == APP
+    private val trigger: JSONObject get() = json.optJSONObject("trigger") ?: JSONObject()
+    val appPackage: String get() = trigger.optString("package")
+    val appName: String get() = trigger.optString("name")
+
+    /** Switches itself off after it rang. */
+    val ringsOnce: Boolean get() = trigger.optBoolean("once")
+    val rule: NotifyRule
+        get() = trigger.let { t ->
+            fun words(key: String) = t.optJSONArray(key)
+                ?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+            fun minute(key: String) = t.optInt(key, -1).takeIf { it in 0..1439 }
+            NotifyRule(
+                match = t.optString("match"),
+                words = words("words"),
+                except = words("except"),
+                days = days,
+                from = minute("from"),
+                to = minute("to"),
+                gapMinutes = t.optInt("gap", 5).coerceIn(0, 1440),
+            )
+        }
 
     /** `yyyy-MM-dd`: rings once, on that day. */
     val date: String? get() = json.optString("date").takeIf { it.isNotEmpty() }
@@ -54,6 +78,7 @@ class WakeAlarm(val json: JSONObject) {
     val wakeCheck: Boolean get() = isWake && json.optBoolean("wakeCheck")
 
     fun nextAfter(after: Long): Long? {
+        if (isApp) return null
         val on = date
         return if (on != null && dateMillis == null) WakeTime.onDate(on, hour, minute, after)
         else WakeTime.next(hour, minute, days, dateMillis, after)
@@ -66,6 +91,7 @@ class WakeAlarm(val json: JSONObject) {
         const val WAKE = "wake"
         const val ALARM = "alarm"
         const val REMINDER = "reminder"
+        const val APP = "app"
         const val SPEAKER = "speaker"
         const val EARPHONES = "earphones"
         const val EARPHONES_ONLY = "earphonesOnly"
@@ -107,7 +133,7 @@ class SleepStore private constructor(private val context: Context) {
 
     fun deleteAlarm(id: String) = synchronized(LOCK) {
         write(alarms().filter { it.id != id })
-        prefs.edit().remove("handled_$id").commit()
+        prefs.edit().remove("handled_$id").remove("fired_$id").commit()
         setSnooze(id, null)
     }
 
@@ -132,6 +158,24 @@ class SleepStore private constructor(private val context: Context) {
     }
 
     fun scheduledIds(): List<String> = idsWith("sched_")
+
+    /** When an app alarm last rang or was answered. */
+    fun fired(id: String): Long = prefs.getLong("fired_$id", 0)
+    fun setFired(id: String, at: Long) {
+        prefs.edit().apply {
+            if (at <= 0) remove("fired_$id") else putLong("fired_$id", at)
+        }.commit()
+    }
+
+    /**
+     * The user agreed, on the disclosure screen, that notifications are read
+     * for app alarms. Not part of [settings]: a backup must not carry it over.
+     */
+    var appConsent: Boolean
+        get() = prefs.getBoolean("appConsent", false)
+        set(value) {
+            prefs.edit().putBoolean("appConsent", value).commit()
+        }
 
     /** Snoozed ring, or one waiting its turn: `{until, count, alarm, queued}`. */
     fun snooze(id: String): JSONObject? = read("snooze_$id")

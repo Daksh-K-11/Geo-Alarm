@@ -18,6 +18,7 @@ import 'package:geo_alarm/features/alarms/domain/alarm.dart';
 import 'package:geo_alarm/features/settings/application/settings_controller.dart';
 import 'package:geo_alarm/features/settings/domain/app_settings.dart';
 import 'package:geo_alarm/features/sleep/application/sleep_controller.dart';
+import 'package:geo_alarm/features/sleep/domain/app_trigger.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_night.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_state.dart';
 import 'package:geo_alarm/features/sleep/domain/wake_alarm.dart';
@@ -65,8 +66,37 @@ WakeAlarm _reminder({String id = 'r1'}) => WakeAlarm.fromJson(
       },
     );
 
-SleepSnapshot _snapshot({RingState? ring, TrackingState? tracking}) =>
+WakeAlarm _appAlarm() {
+  final WakeAlarm a =
+      WakeAlarm.fresh(AlarmKind.app, 'x1', DateTime(2026, 12, 25, 12));
+  return WakeAlarm.fromJson(<String, dynamic>{
+    ...a
+        .copyWith(
+          label: 'The website is down again, get up',
+          days: <int>{1, 2, 3, 4, 5},
+          trigger: const AppTrigger(
+            package: 'demo.watch',
+            name: 'Server Watch',
+            match: AppMatch.words,
+            words: <String>['server down', 'critical', 'out of memory'],
+            except: <String>['test'],
+            from: 22 * 60,
+            to: 7 * 60,
+          ),
+        )
+        .toJson(),
+    'rangAt':
+        DateTime.now().subtract(const Duration(days: 2)).millisecondsSinceEpoch,
+  });
+}
+
+SleepSnapshot _snapshot({
+  RingState? ring,
+  TrackingState? tracking,
+  AppAccess appAccess = const AppAccess(granted: true, consent: true),
+}) =>
     SleepSnapshot(
+      appAccess: appAccess,
       alarms: <WakeAlarm>[
         _alarm(),
         const WakeAlarm(id: 'w2', hour: 9, minute: 30, enabled: false),
@@ -75,6 +105,7 @@ SleepSnapshot _snapshot({RingState? ring, TrackingState? tracking}) =>
           label: 'Take the bread out of the oven before it burns',
           output: RingOutput.earphones,
         ),
+        _appAlarm(),
         _reminder(),
         _reminder(id: 'r2').copyWith(enabled: false),
       ],
@@ -240,6 +271,19 @@ void main() {
     ),
     'alarm editor': ('/wake-alarm/a1', _snapshot()),
     'reminder editor': ('/wake-alarm/r1', _snapshot()),
+    'app alarm editor': ('/wake-alarm/x1', _snapshot()),
+    'new app alarm': ('/wake-alarm/new', _snapshot()),
+    'app access': ('/app-access', _snapshot(appAccess: const AppAccess())),
+    'ring app': (
+      '/wake',
+      _snapshot(
+        ring: RingState(
+          alarm: _appAlarm(),
+          snoozesUsed: 0,
+          startedAt: DateTime.now(),
+        ),
+      ),
+    ),
     'night editor': ('/night/n0/edit', _snapshot()),
     'new night': ('/night/new', _snapshot()),
     'settings': ('/settings', _snapshot()),
@@ -281,7 +325,9 @@ void main() {
             (WidgetTester tester) async {
           final _App app = await _pump(
             tester,
-            path: s.value.$1,
+            path: s.key == 'new app alarm'
+                ? '/wake-alarm/new?kind=app'
+                : s.value.$1,
             size: size.value,
             dark: dark,
             text: size.key == 'small phone' ? 1.3 : 1,
@@ -491,6 +537,113 @@ void main() {
           DateTime.now(),
         );
     expect(left.inMinutes, inInclusiveRange(28, 30));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('no app alarm without agreeing first',
+      (WidgetTester tester) async {
+    final _App app = await _pump(
+      tester,
+      path: '/alarms',
+      state: _snapshot(appAccess: const AppAccess()),
+    );
+    expect(app.engine.calls, isEmpty);
+    await _tap(tester, find.text('Add an app alarm'));
+    // What Google calls a prominent disclosure, with both answers in sight.
+    expect(
+      find.textContaining('reads your notifications to ring app alarms'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('closed or not in use'), findsOneWidget);
+    expect(find.text('Agree').hitTestable(), findsOneWidget);
+    expect(find.text('Not now').hitTestable(), findsOneWidget);
+
+    // Leaving, whichever way, is a no.
+    await _tap(tester, find.text('Not now'));
+    expect(find.text('Agree'), findsNothing);
+    await _tap(tester, find.text('Add an app alarm'));
+    await _tap(tester, find.byTooltip('Back'));
+    expect(find.text('Agree'), findsNothing);
+    expect(app.engine.calls, isEmpty);
+
+    // Yes: consent first, Android's switch second.
+    await _tap(tester, find.text('Add an app alarm'));
+    await _tap(tester, find.text('Agree'));
+    expect(app.engine.calls, <String>['consent true', 'openAppAccess']);
+    expect(find.text('Still off'), findsOneWidget);
+    app.engine.push(_snapshot());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('APP ALARM'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('consent can be taken back in Settings',
+      (WidgetTester tester) async {
+    final _App app = await _pump(tester, path: '/settings');
+    await _tap(tester, find.text('App alarms'));
+    expect(find.text('App alarms are on.'), findsOneWidget);
+    await _tap(tester, find.text('Stop reading notifications'));
+    expect(app.engine.calls, <String>['consent false']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a new app alarm: app, person, saved',
+      (WidgetTester tester) async {
+    final _App app = await _pump(tester, path: '/wake-alarm/new?kind=app');
+    // Nothing chosen yet: it says so and does not save.
+    await tester.tap(find.text('Save'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(app.engine.saved, isEmpty);
+    expect(find.text('Choose an app first.'), findsWidgets);
+
+    await _tap(tester, find.text('Choose an app'));
+    await tester.enterText(find.byType(TextField).last, 'cha');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Mail'), findsNothing);
+    await tester.tap(find.text('Chat'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Rings for any notification.'), findsOneWidget);
+
+    await _tap(tester, find.text('From someone'));
+    expect(find.text('Add who it should be from.'), findsWidgets);
+    await tester.enterText(find.byType(TextField).first, 'Mum');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(milliseconds: 300));
+    // Typed but not added: counts all the same.
+    await tester.enterText(find.byType(TextField).first, 'Dad');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.text('Rings for notifications from Mum or Dad.'),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, 3000));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump(const Duration(seconds: 1));
+    final WakeAlarm got = app.engine.saved.single;
+    expect(got.kind, AlarmKind.app);
+    expect(got.trigger!.package, 'demo.chat');
+    expect(got.trigger!.name, 'Chat');
+    expect(got.trigger!.match, AppMatch.title);
+    expect(got.trigger!.words, <String>['Mum', 'Dad']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an app alarm keeps everything through an edit',
+      (WidgetTester tester) async {
+    final _App app = await _pump(tester, path: '/wake-alarm/x1');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump(const Duration(seconds: 1));
+    expect(app.engine.saved.single.toJson(), _appAlarm().toJson());
     await tester.pumpWidget(const SizedBox());
   });
 

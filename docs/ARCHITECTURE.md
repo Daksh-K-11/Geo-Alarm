@@ -379,6 +379,14 @@ will fire late or not at all. The home screen banner nags until this is granted.
 * **Prominent disclosure** (Play policy for background location): shown once,
   in-app, before the first location permission prompt
   (`location_disclosure.dart`); declining is respected.
+* **App alarms** (`NotifyListener.kt`, a `NotificationListenerService`): off
+  until the user agrees in `app_access_screen.dart` and switches on Android's
+  notification access. Notifications of apps nobody picked are dropped after a
+  look at the package name; the rest is compared in memory (`NotifyRule.kt`)
+  and never stored, logged or passed to Dart. The listener unbinds itself while
+  no app alarm is on. The consent is not in backups, and imported app alarms
+  come back switched off. The app list comes from a launcher `<queries>` entry,
+  not `QUERY_ALL_PACKAGES`.
 * **In-app legal:** Settings > Privacy & data (privacy policy, Erase all data)
   and About (terms of use, licences). Texts live in
   `lib/features/about/legal.dart`; `flutter test tool/legal/export_legal_test.dart`
@@ -420,6 +428,20 @@ will fire late or not at all. The home screen banner nags until this is granted.
   `clipDays`. `Soundscape` synthesises everything, so there are no audio assets.
 * **Storage**: table `sleep_nights` (schema v6), a small `summary` for lists and
   a large `detail` loaded for one night at a time.
+
+---
+
+## 5c. App alarms
+
+A matching notification calls `WakeController.fireForApp`, which rings through
+the same `WakeRingService` as every other alarm. Android may refuse a
+foreground service started from a listener in the background. Then the
+full-screen notification is shown at once and `WakeScheduler.resumeSoon` starts
+the sound from an exact alarm, which is allowed to.
+
+Not counted: group summaries, reposts of the same text, other profiles, and
+ongoing notifications (unless words were asked for). An alarm that is ringing,
+snoozed or in its quiet time ignores further matches.
 
 ---
 

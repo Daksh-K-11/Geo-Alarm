@@ -16,6 +16,7 @@ import '../../about/legal.dart';
 import '../../about/legal_screen.dart';
 import '../../alarms/application/alarm_controller.dart';
 import '../../sleep/application/sleep_controller.dart';
+import '../../sleep/domain/app_trigger.dart';
 import '../../sleep/domain/sleep_night.dart';
 import '../../sleep/domain/sleep_state.dart';
 import '../application/settings_controller.dart';
@@ -37,6 +38,8 @@ class SettingsScreen extends ConsumerWidget {
     final SleepSettings sleep =
         ref.watch(sleepSnapshotProvider).value?.settings ??
             const SleepSettings();
+    final AppAccess apps =
+        ref.watch(sleepSnapshotProvider).value?.appAccess ?? const AppAccess();
     final PermissionStatusSnapshot? allowed =
         ref.watch(permissionStatusProvider).value;
     final double side = readableSide(context);
@@ -80,6 +83,17 @@ class SettingsScreen extends ConsumerWidget {
                           : 'Location needs your attention',
                       alert: allowed != null && !allowed.locationAlways,
                       onTap: () => context.push(AppRoutes.placeSettings),
+                    ),
+                    const SizedBox(height: 10),
+                    _PartCard(
+                      icon: Icons.notifications_active_outlined,
+                      title: 'App alarms',
+                      about: apps.ready
+                          ? 'Notifications of apps you chose are read. '
+                              'Tap to stop'
+                          : 'Off. No notification is read',
+                      onTap: () =>
+                          context.push('${AppRoutes.appAccess}?manage=1'),
                     ),
                     const SizedBox(height: 38),
                     const SectionLabel('For every alarm'),
@@ -347,7 +361,7 @@ class _PrivacyPanel extends ConsumerWidget {
         children: <Widget>[
           Text(
             'No account, no ads, no analytics. Alarms, reminders, sleep, '
-            'sounds and location stay on this phone; only map views and '
+            'sounds, notifications and location stay on this phone; only map views and '
             'place searches go to Google.',
             style: s.sans(
               14,

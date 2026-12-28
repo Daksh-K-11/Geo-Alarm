@@ -13,6 +13,7 @@ import '../../../core/utils/time_format.dart';
 import '../application/sleep_controller.dart';
 import '../domain/sleep_state.dart';
 import '../domain/wake_alarm.dart';
+import 'widgets/app_widgets.dart';
 import 'widgets/puzzles.dart';
 
 /// The ringing alarm or reminder. The sound is the native service's; this only shows
@@ -123,8 +124,17 @@ class _WakeRingScreenState extends ConsumerState<WakeRingScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
+                                if (a!.isApp && !_solving) ...<Widget>[
+                                  const SizedBox(height: 14),
+                                  AppIcon(
+                                    a.trigger!.package,
+                                    a.trigger!.name,
+                                    size: 76,
+                                  ),
+                                  const SizedBox(height: 14),
+                                ],
                                 Text(
-                                  a!.label.isNotEmpty || !a.isWake
+                                  a.label.isNotEmpty || !a.isWake
                                       ? a.title
                                       : a.nap
                                           ? 'Nap is over'
@@ -136,6 +146,15 @@ class _WakeRingScreenState extends ConsumerState<WakeRingScreen> {
                                     color: ink,
                                   ),
                                 ),
+                                if (a.isApp && !_solving)
+                                  Text(
+                                    a.label.isEmpty
+                                        ? 'sent the notification you were '
+                                            'waiting for'
+                                        : 'From ${a.trigger!.name}',
+                                    textAlign: TextAlign.center,
+                                    style: s.sans(16, color: ink),
+                                  ),
                                 if (a.note.isNotEmpty && !_solving) ...<Widget>[
                                   const SizedBox(height: 10),
                                   Text(

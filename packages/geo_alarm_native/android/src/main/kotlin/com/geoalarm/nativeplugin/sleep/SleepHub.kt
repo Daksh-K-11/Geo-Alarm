@@ -31,6 +31,10 @@ object SleepHub {
         for (alarm in store.alarms()) {
             alarms.put(JSONObject(alarm.json.toString()).apply {
                 WakeScheduler.nextRing(store, alarm, now)?.let { put("nextAt", it) }
+                if (alarm.isApp) {
+                    store.fired(alarm.id).takeIf { it > 0 }?.let { put("rangAt", it) }
+                    put("missing", !InstalledApps.installed(context, alarm.appPackage))
+                }
                 store.snooze(alarm.id)?.takeIf { !it.optBoolean("queued") }?.let { put("snoozedUntil", it.optLong("until")) }
             })
         }
@@ -48,6 +52,13 @@ object SleepHub {
             put("tracking", SleepTrackService.status(store) ?: JSONObject.NULL)
             put("silenced", totalSilence(context))
             put("exact", exactAllowed(context))
+            put(
+                "appAccess",
+                JSONObject()
+                    .put("supported", NotifyAccess.supported(context))
+                    .put("granted", NotifyAccess.granted(context))
+                    .put("consent", store.appConsent),
+            )
             put("sound", SoundscapeService.status() ?: JSONObject.NULL)
         }.toString()
     }

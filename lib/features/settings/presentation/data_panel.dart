@@ -121,8 +121,8 @@ class _DataPanelState extends ConsumerState<DataPanel> {
           ),
           const SizedBox(height: 4),
           Text(
-            'One file with your alarms, reminders, places, nights and sleep '
-            'settings. It is saved where you choose and is not encrypted. '
+            'One file with your alarms, reminders, app alarms, places, nights '
+            'and sleep settings. It is saved where you choose and is not encrypted. '
             'Sound clips and your own ringtones are not in it. Restore adds '
             'to what is here; it also reads nightly CSV exports of some other '
             'sleep trackers.',

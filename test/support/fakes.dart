@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:geo_alarm/features/alarms/domain/alarm.dart';
 import 'package:geo_alarm/features/alarms/domain/alarm_repository.dart';
 import 'package:geo_alarm/features/settings/domain/app_settings.dart';
 import 'package:geo_alarm/features/settings/domain/settings_repository.dart';
+import 'package:geo_alarm/features/sleep/domain/app_trigger.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_engine.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_night.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_repository.dart';
@@ -120,6 +122,25 @@ class FakeSleepEngine implements SleepEngine {
   Future<String?> takeLaunchAction() async => null;
   @override
   Future<void> eraseAll() => _call('eraseAll');
+  @override
+  Future<void> setAppConsent({required bool agreed}) =>
+      _call('consent $agreed');
+  @override
+  Future<bool> openAppAccess() async {
+    await _call('openAppAccess');
+    return true;
+  }
+
+  List<InstalledApp> apps = const <InstalledApp>[
+    InstalledApp('demo.chat', 'Chat'),
+    InstalledApp('demo.mail', 'Mail'),
+    InstalledApp('demo.watch', 'Server Watch'),
+  ];
+  Map<String, Uint8List> icons = <String, Uint8List>{};
+  @override
+  Future<List<InstalledApp>> installedApps() async => apps;
+  @override
+  Future<Uint8List?> appIcon(String package) async => icons[package];
 }
 
 class MemoryNights implements SleepRepository {

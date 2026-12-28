@@ -79,6 +79,36 @@ const List<_Topic> _topics = <_Topic>[
     ],
   ),
   _Topic(
+    Icons.notifications_active_outlined,
+    'App alarms',
+    'In Alarms: rings when another app shows a notification.',
+    <(String, String)>[
+      (
+        'Set one',
+        'Pick the app, then what counts: any notification, one from a '
+            'person or group, or one with certain words. Capitals and accents '
+            'do not matter.',
+      ),
+      (
+        'Not all day',
+        'Limit it to days and hours, for example only at night. "Stay quiet '
+            'for" keeps a busy chat from ringing again and again.',
+      ),
+      (
+        'It did not ring',
+        'The app has to show a notification on this phone: check that its own '
+            'notifications are on, and that the chat is not muted. Android 15 '
+            'and later hide the text of some sensitive ones, such as one-time '
+            'passwords, so words in them are not found.',
+      ),
+      (
+        'What is read',
+        'Only notifications of apps you chose, only on this phone, and '
+            'nothing of them is kept. To stop: Settings, "App alarms".',
+      ),
+    ],
+  ),
+  _Topic(
     Icons.headphones_rounded,
     'Only in your earphones',
     'Every alarm, reminder and place can ring where only you hear it.',
@@ -186,7 +216,7 @@ const List<_Topic> _topics = <_Topic>[
       (
         'New phone',
         'Settings, "Back up" writes one file. Open it on the new phone with '
-            '"Restore". Places come back switched off.',
+            '"Restore". Places and app alarms come back switched off.',
       ),
       (
         'Delete everything',

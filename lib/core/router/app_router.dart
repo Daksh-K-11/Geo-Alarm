@@ -18,6 +18,7 @@ import '../../features/sleep/application/sleep_controller.dart';
 import '../../features/sleep/domain/sleep_state.dart';
 import '../../features/sleep/domain/wake_alarm.dart';
 import '../../features/sleep/presentation/alarms_screen.dart';
+import '../../features/sleep/presentation/app_access_screen.dart';
 import '../../features/sleep/presentation/journal_screen.dart';
 import '../../features/sleep/presentation/night_clock_screen.dart';
 import '../../features/sleep/presentation/night_editor_screen.dart';
@@ -45,6 +46,7 @@ class AppRoutes {
   static const String nightClock = '/night-clock';
   static const String sleepSettings = '/settings/sleep';
   static const String placeSettings = '/settings/places';
+  static const String appAccess = '/app-access';
   static const String licences = '/legal/licences';
   static const String help = '/help';
   static const String newAlarm = '/alarm/new';
@@ -150,6 +152,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/wake-alarm/:id',
         builder: (_, GoRouterState state) =>
             WakeEditorScreen(alarmId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.appAccess,
+        builder: (_, GoRouterState state) => AppAccessScreen(
+          manage: state.uri.queryParameters['manage'] == '1',
+        ),
       ),
       GoRoute(
         path: AppRoutes.wakeRing,

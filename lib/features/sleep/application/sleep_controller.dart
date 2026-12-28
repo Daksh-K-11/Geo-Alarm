@@ -370,9 +370,12 @@ class SleepController {
     }
     final DateTime now = _clock();
     for (final WakeAlarm a in data.alarms) {
-      // A one-time alarm from the past must not look as if it will ring.
+      // A one-time alarm from the past must not look as if it will ring, and
+      // no notification is read without being asked to on this phone.
       await engine.saveAlarm(
-        a.enabled && a.nextRing(now) == null ? a.copyWith(enabled: false) : a,
+        a.enabled && (a.isApp || a.nextRing(now) == null)
+            ? a.copyWith(enabled: false)
+            : a,
       );
     }
     if (data.settings != null) await engine.saveSettings(data.settings!);

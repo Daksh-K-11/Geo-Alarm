@@ -50,6 +50,7 @@ object WakeScheduler {
             }
         }
         scheduleNotices(context, store, now)
+        NotifyAccess.refresh(context)
         SleepWidget.refresh(context)
         SleepHub.changed()
     }
@@ -147,6 +148,10 @@ object WakeScheduler {
      */
     fun fireEarly(context: Context, id: String, occurrence: Long) =
         exact(context, System.currentTimeMillis() + 200, fireIntent(context, id, occurrence))
+
+    /** Makes sure the current ring is heard; see [WakeController.resumeRing]. */
+    fun resumeSoon(context: Context) =
+        exact(context, System.currentTimeMillis() + 200, broadcast(context, WakeReceiver.RESUME, "ring"))
 
     fun askStillUp(context: Context, at: Long) =
         exact(context, at, broadcast(context, WakeReceiver.CHECK_ASK, "check"))

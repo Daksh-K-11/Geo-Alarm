@@ -40,6 +40,7 @@ object WakeNotifications {
     private fun title(alarm: WakeAlarm): String = alarm.label.ifBlank {
         when {
             alarm.isReminder -> "Reminder"
+            alarm.isApp -> "${alarm.appName} notified you"
             alarm.isNap -> "Nap is over"
             alarm.isWake -> "Time to wake up"
             else -> "Alarm"
@@ -66,7 +67,7 @@ object WakeNotifications {
     fun ringing(context: Context, alarm: WakeAlarm, snoozes: Int): Notification {
         val open = openApp(context, ACTION_WAKE)
         val now = time(context, System.currentTimeMillis())
-        val private = alarm.isReminder && alarm.label.isNotBlank()
+        val private = alarm.isApp || (alarm.isReminder && alarm.label.isNotBlank())
         return builder(context, if (alarm.isReminder) CH_REMIND else CH_WAKE)
             .setContentTitle(title(alarm))
             .setContentText(
@@ -83,10 +84,13 @@ object WakeNotifications {
                 if (private) Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC,
             )
             .apply {
-                // "Hide sensitive content" then hides what the reminder says.
+                // "Hide sensitive content" then hides what the reminder says,
+                // and which app it is about.
                 if (private) {
                     setPublicVersion(
-                        builder(context, CH_REMIND).setContentTitle("Reminder").setContentText(now).build(),
+                        builder(context, if (alarm.isReminder) CH_REMIND else CH_WAKE)
+                            .setContentTitle(if (alarm.isReminder) "Reminder" else "Alarm")
+                            .setContentText(now).build(),
                     )
                 }
             }
@@ -142,7 +146,7 @@ object WakeNotifications {
             .setContentText(
                 when {
                     alarm.isReminder -> alarm.note.ifBlank { "Not marked as done" }
-                    else -> alarm.label.ifBlank { "Nobody stopped it, or the phone was off" }
+                    else -> if (alarm.isApp) title(alarm) else alarm.label.ifBlank { "Nobody stopped it, or the phone was off" }
                 },
             )
             .setAutoCancel(true)
@@ -265,7 +269,7 @@ object WakeNotifications {
             }
         manager(context).createNotificationChannels(
             listOf(
-                channel(CH_WAKE, "Alarms", "Wake alarms, naps and other alarms, at the time you set.", NotificationManager.IMPORTANCE_HIGH),
+                channel(CH_WAKE, "Alarms", "Wake alarms, naps, app alarms and other alarms.", NotificationManager.IMPORTANCE_HIGH),
                 channel(CH_REMIND, "Reminders", "Your reminders, at the time you set.", NotificationManager.IMPORTANCE_HIGH),
                 channel(CH_INFO, "Bedtime & missed alarms", "Bedtime reminders, snoozed and missed alarms.", NotificationManager.IMPORTANCE_DEFAULT),
                 channel(CH_ONGOING, "Sleep tracking & sounds", "Shown while tracking or playing sounds.", NotificationManager.IMPORTANCE_LOW),

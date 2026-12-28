@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/utils/time_format.dart';
 import '../../alarms/domain/alarm_enums.dart';
+import 'app_trigger.dart';
 
 /// What has to be done before a wake alarm can be stopped.
 enum WakePuzzle {
@@ -24,7 +25,10 @@ enum WakePuzzle {
 enum AlarmKind {
   wake,
   alarm,
-  reminder;
+  reminder,
+
+  /// Set off by a notification of another app, never at a time.
+  app;
 
   static AlarmKind parse(Object? name) =>
       values.asNameMap()[name] ?? AlarmKind.wake;
@@ -52,8 +56,8 @@ enum RingOutput {
       values.asNameMap()[name] ?? RingOutput.speaker;
 }
 
-/// An alarm that rings at a time: a wake alarm, a nap, a plain alarm or a
-/// reminder (places have their own [Alarm] model).
+/// A wake alarm, a nap, a plain alarm, a reminder, or an alarm set off by
+/// another app (places have their own [Alarm] model).
 ///
 /// Stored as JSON by the native engine, which reads the same keys: see
 /// `WakeAlarm` in SleepStore.kt before renaming anything here.
@@ -89,6 +93,9 @@ class WakeAlarm {
     this.sunrise = true,
     this.nextAt,
     this.snoozedUntil,
+    this.trigger,
+    this.rangAt,
+    this.appMissing = false,
   });
 
   /// A new alarm with sensible choices for its [kind].
@@ -121,6 +128,19 @@ class WakeAlarm {
           snoozeMinutes: 10,
           maxSnoozes: 5,
         ),
+      AlarmKind.app => WakeAlarm(
+          id: id,
+          kind: kind,
+          hour: 0,
+          minute: 0,
+          smartMinutes: 0,
+          sunrise: false,
+          toneName: 'Classic',
+          tonePath: 'assets/sounds/classic.wav',
+          rampSeconds: 0,
+          snoozeMinutes: 5,
+          trigger: const AppTrigger(),
+        ),
     };
   }
 
@@ -134,9 +154,15 @@ class WakeAlarm {
 
     final String id = j['id'] as String;
     if (id.isEmpty) throw const FormatException('alarm without an id');
+    final AlarmKind kind = AlarmKind.parse(j['kind']);
     return WakeAlarm(
       id: id,
-      kind: AlarmKind.parse(j['kind']),
+      kind: kind,
+      trigger: kind == AlarmKind.app
+          ? AppTrigger.fromJson(j['trigger'] as Map<String, dynamic>)
+          : null,
+      rangAt: moment('rangAt'),
+      appMissing: j['missing'] as bool? ?? false,
       note: j['note'] as String? ?? '',
       date: _parseDate(j['date']),
       output: RingOutput.parse(j['output']),
@@ -242,8 +268,17 @@ class WakeAlarm {
   final DateTime? nextAt;
   final DateTime? snoozedUntil;
 
+  /// Only and always for [AlarmKind.app].
+  final AppTrigger? trigger;
+
+  /// Filled in by the engine for app alarms: when it last rang, and whether
+  /// its app is no longer on the phone.
+  final DateTime? rangAt;
+  final bool appMissing;
+
   bool get isWake => kind == AlarmKind.wake;
   bool get isReminder => kind == AlarmKind.reminder;
+  bool get isApp => kind == AlarmKind.app;
   bool get repeats => days.isNotEmpty && dateMillis == null && date == null;
 
   /// What to call it when it has no label.
@@ -253,6 +288,7 @@ class WakeAlarm {
           AlarmKind.wake => nap ? 'Nap' : 'Wake alarm',
           AlarmKind.alarm => 'Alarm',
           AlarmKind.reminder => 'Reminder',
+          AlarmKind.app => trigger?.name ?? 'App alarm',
         };
 
   /// Switching on an alarm whose day has passed makes it ring at the next
@@ -300,6 +336,7 @@ class WakeAlarm {
   /// First ring strictly after [after]; the Dart twin of `WakeTime.next` in
   /// Kotlin, used to preview an alarm that is still being edited.
   DateTime? nextRing(DateTime after) {
+    if (isApp) return null;
     if (dateMillis != null) {
       final DateTime at = DateTime.fromMillisecondsSinceEpoch(dateMillis!);
       return at.isAfter(after) ? at : null;
@@ -350,6 +387,7 @@ class WakeAlarm {
         'puzzleLevel': puzzleLevel,
         'wakeCheck': wakeCheck,
         'sunrise': sunrise,
+        if (trigger != null) 'trigger': trigger!.toJson(),
       };
 
   WakeAlarm copyWith({
@@ -374,6 +412,8 @@ class WakeAlarm {
     int? puzzleLevel,
     bool? wakeCheck,
     bool? sunrise,
+    AppTrigger? trigger,
+    (RingtoneSource, String, String?)? tone,
   }) =>
       WakeAlarm(
         id: id ?? this.id,
@@ -391,9 +431,9 @@ class WakeAlarm {
         nap: nap,
         skipUntil: skipUntil ?? this.skipUntil,
         smartMinutes: smartMinutes ?? this.smartMinutes,
-        toneSource: toneSource,
-        toneName: toneName,
-        tonePath: tonePath,
+        toneSource: tone == null ? toneSource : tone.$1,
+        toneName: tone == null ? toneName : tone.$2,
+        tonePath: tone == null ? tonePath : tone.$3,
         rampSeconds: rampSeconds ?? this.rampSeconds,
         volume: volume ?? this.volume,
         vibration: vibration ?? this.vibration,
@@ -405,18 +445,11 @@ class WakeAlarm {
         sunrise: sunrise ?? this.sunrise,
         nextAt: nextAt,
         snoozedUntil: snoozedUntil,
+        trigger: trigger ?? this.trigger,
+        rangAt: rangAt,
+        appMissing: appMissing,
       );
 
-  /// Separate from [copyWith] because a tone's path can become null.
   WakeAlarm withTone(RingtoneSource source, String name, String? path) =>
-      WakeAlarm.fromJson(<String, dynamic>{
-        ...toJson()..remove('tonePath'),
-        'toneSource': _sources.entries
-            .firstWhere(
-              (MapEntry<String, RingtoneSource> e) => e.value == source,
-            )
-            .key,
-        'toneName': name,
-        if (path != null) 'tonePath': path,
-      });
+      copyWith(tone: (source, name, path));
 }

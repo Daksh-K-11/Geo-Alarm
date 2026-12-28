@@ -19,19 +19,20 @@ import 'package:geo_alarm/features/alarms/application/alarm_controller.dart';
 import 'package:geo_alarm/features/alarms/application/monitor_status_provider.dart';
 import 'package:geo_alarm/features/alarms/domain/alarm.dart';
 import 'package:geo_alarm/features/alarms/domain/alarm_enums.dart';
-import 'package:geo_alarm/features/alarms/presentation/alarm_editor_screen.dart';
 import 'package:geo_alarm/features/alarms/presentation/alarm_ring_screen.dart';
 import 'package:geo_alarm/features/alarms/presentation/home_screen.dart';
 import 'package:geo_alarm/features/onboarding/onboarding_screen.dart';
 import 'package:geo_alarm/features/settings/application/settings_controller.dart';
 import 'package:geo_alarm/features/settings/presentation/settings_screen.dart';
 import 'package:geo_alarm/features/sleep/application/sleep_controller.dart';
+import 'package:geo_alarm/features/sleep/domain/app_trigger.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_night.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_state.dart';
 import 'package:geo_alarm/features/sleep/domain/wake_alarm.dart';
 import 'package:geo_alarm/features/sleep/presentation/alarms_screen.dart';
 import 'package:geo_alarm/features/sleep/presentation/journal_screen.dart';
 import 'package:geo_alarm/features/sleep/presentation/tonight_screen.dart';
+import 'package:geo_alarm/features/sleep/presentation/wake_editor_screen.dart';
 import 'package:geo_alarm/features/sleep/presentation/wake_ring_screen.dart';
 import 'package:geo_alarm/core/constants/app_constants.dart';
 import 'package:geo_alarm/providers/app_providers.dart';
@@ -134,6 +135,15 @@ final List<WakeAlarm> _timers = <WakeAlarm>[
     output: RingOutput.earphonesOnly,
   ),
   _timer(AlarmKind.alarm, 'a2', 18, 0, 'Leave for training'),
+  // An invented app: no real one is shown or implied.
+  WakeAlarm.fresh(AlarmKind.app, 'x1', DateTime(2026, 12, 25, 12)).copyWith(
+    trigger: const AppTrigger(
+      package: 'demo.chat',
+      name: 'Messages',
+      match: AppMatch.title,
+      words: <String>['Mum', 'Dad'],
+    ),
+  ),
   _pills,
   _timer(AlarmKind.reminder, 'r2', 21, 0, 'Water the plants'),
 ];
@@ -226,7 +236,13 @@ Future<void> _shoot(
         alarmRepositoryProvider.overrideWithValue(repo),
         settingsRepositoryProvider.overrideWithValue(MemorySettings()),
         sleepEngineProvider.overrideWithValue(
-          FakeSleepEngine(SleepSnapshot(alarms: _timers, ring: wakeRing)),
+          FakeSleepEngine(
+            SleepSnapshot(
+              alarms: _timers,
+              ring: wakeRing,
+              appAccess: const AppAccess(granted: true, consent: true),
+            ),
+          ),
         ),
         sleepRepositoryProvider.overrideWithValue(MemoryNights(_nights())),
         alarmListProvider.overrideWith(
@@ -321,14 +337,8 @@ void main() {
     await _shoot(tester, '6_places', const HomeScreen());
     await _shoot(
       tester,
-      '7_place_editor',
-      const AlarmEditorScreen(alarmId: 'a'),
-      before: () async {
-        await tester.drag(find.byType(CustomScrollView), const Offset(0, -330));
-        for (int i = 0; i < 4; i++) {
-          await tester.pump(const Duration(milliseconds: 300));
-        }
-      },
+      '7_app_alarm',
+      const WakeEditorScreen(alarmId: 'x1'),
     );
     await _shoot(
       tester,

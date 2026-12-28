@@ -1,6 +1,6 @@
 # Vigil: Terms of use
 
-_Effective 25 December 2026_
+_Effective 28 December 2026_
 
 **A helpful alarm, not a guarantee. Never make it your only protection against something serious.**
 
@@ -18,6 +18,8 @@ We give you a personal, non-exclusive, non-transferable licence to install and u
 
 An alarm depends on things we do not control: battery, volume, Do Not Disturb, earphones and their battery, permissions, the phone being switched off or restarted, software updates, and phones that close apps to save power. Place alarms also depend on GPS and network signal. Any of these can delay an alarm or reminder, make it quiet, or stop it from ringing.
 
+An app alarm also depends on the other app: it rings only if that app shows a notification on this phone, and only for what the notification says. Android may hide the text of sensitive notifications, such as one-time passwords, or disconnect the app. It can ring late, for the wrong notification, or not at all.
+
 An alarm set to ring only in earphones makes no sound when none are connected.
 
 Do not rely on the app as your only way to wake up, take medicine, catch a train or flight, or remember anything where missing it could cause harm or loss. Set a second alarm on another device. The app is not an emergency, safety or navigation service.
@@ -34,6 +36,8 @@ Do not set or answer alarms while driving. Keep the volume in earphones at a lev
 
 Use the app only for yourself. Do not use it to track, monitor or record another person without their knowledge and consent. Recording people without consent is illegal in many places; if you switch on listening at night, getting consent from anyone who may be heard is your responsibility.
 
+Use app alarms only on your own phone and for your own notifications. Do not set them up on somebody else's phone, or to watch what somebody else receives.
+
 Do not break the law with the app, try to harm it or others with it, or present it as your own.
 
 ## Your content
@@ -46,6 +50,10 @@ The map and place search are provided by Google. Your use of them is subject to 
 
 - [Google Maps Additional Terms](https://maps.google.com/help/terms_maps/)
 - [Google Privacy Policy](https://policies.google.com/privacy)
+
+## Other apps
+
+The names and icons of other apps are shown only so that you can recognise them. They belong to their owners, who have nothing to do with this app and have not approved it.
 
 ## No warranty
 
@@ -73,5 +81,5 @@ If one part of these terms turns out to be invalid, the rest stays in force. Goo
 
 ## Contact
 
-Effective 25 December 2026. Questions or complaints: Email khinvasara.daksh@gmail.com.
+Effective 28 December 2026. Questions or complaints: Email khinvasara.daksh@gmail.com.
 

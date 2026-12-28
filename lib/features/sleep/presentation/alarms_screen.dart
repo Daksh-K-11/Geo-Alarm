@@ -13,9 +13,11 @@ import '../domain/sleep_state.dart';
 import '../domain/wake_alarm.dart';
 import 'sleep_shell.dart';
 import 'widgets/alarm_widgets.dart';
+import 'widgets/app_widgets.dart';
 import 'widgets/charts.dart';
 
-/// Plain alarms and reminders: for any time of day, nothing to do with sleep.
+/// Plain alarms, alarms set off by other apps, and reminders: nothing to do
+/// with sleep.
 class AlarmsScreen extends ConsumerStatefulWidget {
   const AlarmsScreen({super.key});
 
@@ -62,6 +64,12 @@ class _AlarmsScreenState extends ConsumerState<AlarmsScreen>
       ..sort(_bySoonest);
     final List<WakeAlarm> reminders = snap.ofKind(AlarmKind.reminder)
       ..sort(_bySoonest);
+    final List<WakeAlarm> apps = snap.ofKind(AlarmKind.app)
+      ..sort(
+        (WakeAlarm a, WakeAlarm b) =>
+            a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+      );
+    final int appsOn = apps.where((WakeAlarm a) => a.enabled).length;
     final List<WakeAlarm> done = <WakeAlarm>[
       for (final WakeAlarm r in reminders)
         if (!r.enabled) r,
@@ -77,7 +85,9 @@ class _AlarmsScreenState extends ConsumerState<AlarmsScreen>
         Text('Alarms', style: s.display(48)),
         Text(
           next == null
-              ? 'Nothing set.'
+              ? appsOn > 0
+                  ? 'Waiting for ${appsOn == 1 ? 'an app' : '$appsOn apps'}.'
+                  : 'Nothing set.'
               : '${clockOf(next.nextAt!)}, ${untilLabel(next.nextAt!, now)}.',
           style: s.display(30, color: next == null ? s.inkMuted : s.signal),
         ),
@@ -107,6 +117,37 @@ class _AlarmsScreenState extends ConsumerState<AlarmsScreen>
           label: 'Add an alarm',
           icon: Icons.add_rounded,
           onPressed: () => context.push(AppRoutes.newTimer(AlarmKind.alarm)),
+        ),
+        const SizedBox(height: 32),
+        SectionLabel(
+          'When an app notifies you',
+          trailing: Text('$appsOn ON', style: s.mono(11)),
+        ),
+        const SizedBox(height: 8),
+        if (appsOn > 0 && !snap.appAccess.ready)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: NoticeCard(
+              title: 'App alarms cannot ring',
+              body: 'Notification access is off.',
+              action: 'Fix',
+              onTap: () => ensureAppAccess(context, ref),
+            ),
+          ),
+        if (apps.isEmpty)
+          const _Empty('A message from someone, a delivery, a server that is '
+              'down: pick the app, and what it has to say.'),
+        for (final WakeAlarm a in apps) alarmRow(a),
+        const SizedBox(height: 12),
+        SignalButton(
+          label: 'Add an app alarm',
+          icon: Icons.add_rounded,
+          tone: SignalButtonTone.ink,
+          onPressed: () async {
+            if (!await ensureAppAccess(context, ref)) return;
+            if (!context.mounted) return;
+            await context.push(AppRoutes.newTimer(AlarmKind.app));
+          },
         ),
         const SizedBox(height: 32),
         SectionLabel(

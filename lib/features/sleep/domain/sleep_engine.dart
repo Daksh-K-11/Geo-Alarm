@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'app_trigger.dart';
 import 'sleep_state.dart';
 import 'wake_alarm.dart';
 
@@ -45,4 +48,14 @@ abstract interface class SleepEngine {
   /// "tonight" when a widget or notification opened the app.
   Future<String?> takeLaunchAction();
   Future<void> eraseAll();
+
+  /// Whether notifications may be read for app alarms; false takes it back.
+  Future<void> setAppConsent({required bool agreed});
+
+  /// Android's own switch for it. False if there is no such screen.
+  Future<bool> openAppAccess();
+
+  /// Apps in the launcher, only after consent; and one's icon as PNG.
+  Future<List<InstalledApp>> installedApps();
+  Future<Uint8List?> appIcon(String package);
 }

@@ -1,7 +1,7 @@
 name: geo_alarm
 description: Alarms, reminders, sleep tracking and alarms for places. No backend, no cloud.
 publish_to: "none"
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

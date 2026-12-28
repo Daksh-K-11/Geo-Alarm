@@ -18,12 +18,14 @@ import '../../alarms/domain/alarm_enums.dart' as tones;
 import '../../alarms/presentation/widgets/ringtone_selector.dart';
 import '../../alarms/presentation/widgets/vibration_selector.dart';
 import '../application/sleep_controller.dart';
+import '../domain/app_trigger.dart';
 import '../domain/sleep_state.dart';
 import '../domain/wake_alarm.dart';
 import 'sleep_shell.dart';
 import 'widgets/alarm_widgets.dart';
+import 'widgets/app_widgets.dart';
 
-/// Create or edit a wake alarm, an alarm or a reminder; each shows only what
+/// Create or edit a wake alarm, an alarm, a reminder or an app alarm; each shows only what
 /// makes sense for it. Nothing is saved until Save.
 class WakeEditorScreen extends ConsumerStatefulWidget {
   const WakeEditorScreen({
@@ -118,7 +120,7 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
     final bool sure = await showSurveyConfirm(
       context,
       title:
-          'Delete ${a.isReminder ? 'this reminder' : 'the ${a.time} alarm'}?',
+          'Delete ${a.isReminder ? 'this reminder' : a.isApp ? 'this app alarm' : 'the ${a.time} alarm'}?',
       message: 'It will not ring again.',
       confirmLabel: 'Delete',
     );
@@ -164,6 +166,52 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
     if (t != null) _set(_draft!.copyWith(hour: t.hour, minute: t.minute));
   }
 
+  Future<void> _pickApp() async {
+    if (!await ensureAppAccess(context, ref) || !mounted) return;
+    final InstalledApp? app = await pickApp(context);
+    if (app == null || !mounted) return;
+    _set(
+      _draft!.copyWith(
+        trigger:
+            _draft!.trigger!.copyWith(package: app.package, name: app.name),
+      ),
+    );
+  }
+
+  Future<void> _pickHours(AppTrigger t) async {
+    Future<int?> ask(String help, int minutes) async {
+      final TimeOfDay? at = await showTimePicker(
+        context: context,
+        helpText: help,
+        initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+      );
+      return at == null ? null : at.hour * 60 + at.minute;
+    }
+
+    final int? from = await ask('From', t.from ?? 22 * 60);
+    if (from == null || !mounted) return;
+    final int? to = await ask('Until', t.to ?? 7 * 60);
+    if (to == null || !mounted) return;
+    _set(
+      _draft!.copyWith(
+        trigger: _draft!.trigger!.copyWith(hours: () => (from, to)),
+      ),
+    );
+  }
+
+  /// The whole rule of an app alarm in one sentence.
+  static String _sentence(WakeAlarm a) {
+    final AppTrigger t = a.trigger!;
+    if (t.problem case final String problem) return problem;
+    final String when = <String>[
+      if (a.days.isNotEmpty) a.daysLabel,
+      if (!t.allDay) t.hours,
+    ].join(', ');
+    return 'Rings for '
+        '${t.match == AppMatch.any ? t.what : 'notifications ${t.what}'}'
+        '${when.isEmpty ? '' : ' · $when'}.';
+  }
+
   Future<void> _preview(WakeAlarm a) async {
     setState(() => _previewing = true);
     try {
@@ -194,7 +242,19 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
 
   Future<void> _save() async {
     final WakeAlarm a = _current;
-    if (a.nextRing(DateTime.now()) == null) {
+    if (a.isApp) {
+      if (a.trigger!.problem case final String problem) {
+        showSurveyToast(context, problem);
+        return;
+      }
+      if (!await ensureAppAccess(context, ref)) {
+        if (mounted) {
+          showSurveyToast(context, 'Not saved: it could not ring yet.');
+        }
+        return;
+      }
+      if (!mounted) return;
+    } else if (a.nextRing(DateTime.now()) == null) {
       showSurveyToast(context, 'That moment has passed. Pick another.');
       return;
     }
@@ -209,7 +269,9 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
       } catch (_) {}
       if (!mounted) return;
       final DateTime? next = saved.nextRing(DateTime.now());
-      if (next != null) {
+      if (a.isApp) {
+        showSurveyToast(context, 'Waiting for ${a.trigger!.name}');
+      } else if (next != null) {
         showSurveyToast(context, 'Rings ${untilLabel(next, DateTime.now())}');
       }
       _leave();
@@ -218,6 +280,71 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
       setState(() => _saving = false);
       showSurveyToast(context, 'Not saved: $e');
     }
+  }
+
+  List<Widget> _appRule(Survey s, WakeAlarm a) {
+    final AppTrigger t = a.trigger!;
+    void change(AppTrigger next) => _set(_draft!.copyWith(trigger: next));
+    return <Widget>[
+      AppTriggerForm(
+        trigger: t,
+        summary: _sentence(a),
+        onPick: _pickApp,
+        onChanged: change,
+      ),
+      const SizedBox(height: 28),
+      const SectionLabel('Only at these times'),
+      const SizedBox(height: 14),
+      _days(a),
+      const SizedBox(height: 8),
+      Text(
+        a.days.isEmpty ? 'Every day. Pick days to limit it.' : a.daysLabel,
+        style: s.sans(13, color: s.inkMuted),
+      ),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          ChoicePill(
+            label: 'All day',
+            selected: t.allDay,
+            onTap: () => change(t.copyWith(hours: () => null)),
+          ),
+          ChoicePill(
+            label: t.allDay ? 'Between…' : t.hours,
+            selected: !t.allDay,
+            onTap: () => _pickHours(t),
+          ),
+        ],
+      ),
+      const SizedBox(height: 28),
+      const SectionLabel('After it rang'),
+      _title(
+        s,
+        'Stay quiet for',
+        'So ten messages in a row do not ring ten times.',
+      ),
+      _rail(
+        const <int, String>{
+          0: 'Off',
+          1: '1 m',
+          5: '5 m',
+          15: '15 m',
+          60: '1 h',
+        },
+        t.gapMinutes,
+        (int v) => change(t.copyWith(gapMinutes: v)),
+      ),
+      const SizedBox(height: 6),
+      SwitchRow(
+        title: 'Only once',
+        subtitle: 'Switches itself off after it rang.',
+        value: t.once,
+        last: true,
+        onChanged: (bool v) => change(t.copyWith(once: v)),
+      ),
+    ];
   }
 
   Widget _title(Survey s, String text, String about) => Padding(
@@ -306,6 +433,7 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
                 AlarmKind.wake => 'WAKE ALARM',
                 AlarmKind.alarm => 'ALARM',
                 AlarmKind.reminder => 'REMINDER',
+                AlarmKind.app => 'APP ALARM',
               },
               style: s.mono(11),
             ),
@@ -314,69 +442,55 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
               _labelField(s, 'Remind me to…'),
             ],
             const SizedBox(height: 8),
-            PressScale(
-              onTap: () => _pickTime(a),
-              semanticLabel: 'Time ${a.time}. Change',
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(a.time, style: s.display(96)),
-              ),
-            ),
-            Text(
-              next == null
-                  ? 'That moment has passed. Pick another day or time.'
-                  : 'Rings ${untilLabel(next, DateTime.now())}',
-              style: s.sans(15, color: s.signal, weight: FontWeight.w600),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: <Widget>[
-                for (int d = 1; d <= 7; d++)
-                  Expanded(
-                    child: _DayDot(
-                      day: d,
-                      selected: a.days.contains(d),
-                      onTap: () => _set(
-                        a.copyWith(
-                          date: () => null,
-                          days: a.days.contains(d)
-                              ? (Set<int>.of(a.days)..remove(d))
-                              : <int>{...a.days, d},
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              a.date != null
-                  ? 'Rings once, on this day.'
-                  : a.days.isEmpty
-                      ? 'Rings once. Pick days to repeat, or one date.'
-                      : a.daysLabel,
-              style: s.sans(13, color: s.inkMuted),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                ChoicePill(
-                  label: a.date == null
-                      ? 'On a date'
-                      : WakeAlarm.dateLabel(a.date!, DateTime.now()),
-                  selected: a.date != null,
-                  onTap: () => _pickDate(a),
+            if (a.isApp)
+              ..._appRule(s, a)
+            else ...<Widget>[
+              PressScale(
+                onTap: () => _pickTime(a),
+                semanticLabel: 'Time ${a.time}. Change',
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(a.time, style: s.display(96)),
                 ),
-                if (a.date != null)
+              ),
+              Text(
+                next == null
+                    ? 'That moment has passed. Pick another day or time.'
+                    : 'Rings ${untilLabel(next, DateTime.now())}',
+                style: s.sans(15, color: s.signal, weight: FontWeight.w600),
+              ),
+              const SizedBox(height: 18),
+              _days(a),
+              const SizedBox(height: 8),
+              Text(
+                a.date != null
+                    ? 'Rings once, on this day.'
+                    : a.days.isEmpty
+                        ? 'Rings once. Pick days to repeat, or one date.'
+                        : a.daysLabel,
+                style: s.sans(13, color: s.inkMuted),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
                   ChoicePill(
-                    label: 'No date',
-                    onTap: () => _set(a.copyWith(date: () => null)),
+                    label: a.date == null
+                        ? 'On a date'
+                        : WakeAlarm.dateLabel(a.date!, DateTime.now()),
+                    selected: a.date != null,
+                    onTap: () => _pickDate(a),
                   ),
-              ],
-            ),
+                  if (a.date != null)
+                    ChoicePill(
+                      label: 'No date',
+                      onTap: () => _set(a.copyWith(date: () => null)),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 18),
             if (!a.isReminder) _labelField(s, 'Label (optional)'),
             if (!a.isWake) ...<Widget>[
@@ -427,7 +541,7 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
             SectionLabel(
               switch (a.kind) {
                 AlarmKind.wake => 'Getting up',
-                AlarmKind.alarm => 'Stopping it',
+                AlarmKind.alarm || AlarmKind.app => 'Stopping it',
                 AlarmKind.reminder => 'If you do not answer',
               },
             ),
@@ -623,6 +737,26 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
       ),
     );
   }
+
+  Widget _days(WakeAlarm a) => Row(
+        children: <Widget>[
+          for (int d = 1; d <= 7; d++)
+            Expanded(
+              child: _DayDot(
+                day: d,
+                selected: a.days.contains(d),
+                onTap: () => _set(
+                  a.copyWith(
+                    date: () => null,
+                    days: a.days.contains(d)
+                        ? (Set<int>.of(a.days)..remove(d))
+                        : <int>{...a.days, d},
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
 
   Widget _labelField(Survey s, String hint) => TextField(
         controller: _label,

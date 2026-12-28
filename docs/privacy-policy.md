@@ -1,18 +1,30 @@
 # Vigil: Privacy policy
 
-_Effective 25 December 2026_
+_Effective 28 December 2026_
 
-**No account, no ads, no analytics, no servers of ours. Your alarms, reminders, sleep and location stay on your phone.**
+**No account, no ads, no analytics, no servers of ours. Your alarms, reminders, sleep, notifications and location stay on your phone.**
 
 ## Who we are
 
-This policy explains how Vigil ("the app"), published by Daksh Of All Trades ("we"), handles your information. It applies from 25 December 2026.
+This policy explains how Vigil ("the app"), published by Daksh Of All Trades ("we"), handles your information. It applies from 28 December 2026.
 
-We run no servers for the app. We do not receive, store or see your alarms, reminders, sleep, sound recordings, location or anything else you do in it.
+We run no servers for the app. We do not receive, store or see your alarms, reminders, notifications, sleep, sound recordings, location or anything else you do in it.
 
 ## Alarms and reminders
 
 The times, names and notes you enter are stored on the phone and used only to ring at the right moment. While an alarm or reminder rings, what you wrote is shown on the screen, also over the lock screen, where others may see it.
+
+## Notifications of other apps
+
+App alarms are optional and off until you agree to them on a screen that explains them, and then switch on Android's "Notification access" yourself. The app then reads notifications to ring an alarm when an app you chose shows one, even when the app is closed or not in use.
+
+Android's switch gives access to the notifications of all apps. The app uses less than that: it looks at which app a notification comes from, and only if you chose that app does it read the title, sender and text, to compare them with the words you set. Notifications of other apps are dropped unread.
+
+This happens in the phone's memory at that moment. What a notification says is never saved, logged, shown, uploaded, shared or sold, and is not used for advertising or to profile you. The app does not answer, change or dismiss notifications. It keeps only when each app alarm last rang.
+
+So that you can pick an app, the names and icons of the apps on your phone are read and shown to you after you agreed. That list is not kept or sent; only the apps you pick are saved with your alarm.
+
+Notifications are read only while at least one app alarm is switched on. You can withdraw your consent at any time, as easily as you gave it: Settings > App alarms > "Stop reading notifications", or Android's "Notification access". The rest of the app keeps working.
 
 ## Your location
 
@@ -32,7 +44,7 @@ Other people in the room may be recorded. Tell them, and get their consent, befo
 
 ## What is stored on your phone
 
-Your alarms, reminders and naps; your places (name, address, coordinates, radius, schedule); your nights with their ratings, tags, notes and sound clips; your settings; and any ringtone file you pick. They are kept in the app's private storage, which other apps cannot read.
+Your alarms, reminders and naps; your app alarms with the apps and words you chose; your places (name, address, coordinates, radius, schedule); your nights with their ratings, tags, notes and sound clips; your settings; and any ringtone file you pick. They are kept in the app's private storage, which other apps cannot read.
 
 This data is excluded from Android cloud backup and device transfer. It leaves the phone only if you create a backup or export file yourself. That file is not encrypted: anyone who gets it can read it, so keep it somewhere safe.
 
@@ -52,6 +64,8 @@ Google handles this information under its own terms and privacy policy, possibly
 Notifications and full-screen alarms: to show an alarm or reminder, also over the lock screen, and to tell you while the app is tracking or watching.
 
 Exact alarms: to ring at the minute you set.
+
+Notification access (optional): to ring when an app you chose shows a notification. Only app alarms need it.
 
 Location (precise, and "Allow all the time"; optional): to ring when you arrive, including with the app closed or the screen off. Only place alarms need it.
 

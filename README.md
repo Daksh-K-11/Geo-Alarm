@@ -65,6 +65,8 @@ every few seconds** as you close in.
   notification, or keep coming back until you press Done.
 - **Heard where you want:** out loud, in earphones (falling back to the
   speaker), or in earphones only. Pulling them out mid-ring is handled.
+- **App alarms** (optional) ring when an app you pick shows a notification: any,
+  from a person, or with certain words; with days, hours and a quiet time.
 - **Two at once take turns**, and one missed while the phone was off is rung or
   reported afterwards.
 
@@ -148,6 +150,7 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Your waypoints and settings | What you type in place search, and the map area |
 | Alarm history | |
 | Sleep recordings, sound clips, notes | |
+| Notifications (read only for app alarms, never stored) | |
 
 The in-app [privacy policy](docs/privacy-policy.md) and
 [terms](docs/terms-of-use.md) are generated from the same source the app shows.

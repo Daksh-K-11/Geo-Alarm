@@ -28,7 +28,7 @@ class LegalInfo {
   /// competent courts in India, wherever that is.
   static const String courtCity = '';
 
-  static const String effectiveDate = '25 December 2026';
+  static const String effectiveDate = '28 December 2026';
 
   static const String googleMapsTermsUrl =
       'https://maps.google.com/help/terms_maps/';
@@ -80,14 +80,16 @@ const List<LegalLink> _googleLinks = <LegalLink>[
 LegalDocument privacyPolicy() => LegalDocument(
       title: 'Privacy policy',
       summary: 'No account, no ads, no analytics, no servers of ours. Your '
-          'alarms, reminders, sleep and location stay on your phone.',
+          'alarms, reminders, sleep, notifications and location stay on your '
+          'phone.',
       sections: <LegalSection>[
         LegalSection('Who we are', <String>[
           'This policy explains how ${AppConstants.appName} ("the app"), '
               'published by ${LegalInfo.who} ("we"), handles your '
               'information. It applies from ${LegalInfo.effectiveDate}.',
           'We run no servers for the app. We do not receive, store or see '
-              'your alarms, reminders, sleep, sound recordings, location or '
+              'your alarms, reminders, notifications, sleep, sound '
+              'recordings, location or '
               'anything else you do in it.',
         ]),
         const LegalSection('Alarms and reminders', <String>[
@@ -95,6 +97,32 @@ LegalDocument privacyPolicy() => LegalDocument(
               'used only to ring at the right moment. While an alarm or '
               'reminder rings, what you wrote is shown on the screen, also '
               'over the lock screen, where others may see it.',
+        ]),
+        const LegalSection('Notifications of other apps', <String>[
+          'App alarms are optional and off until you agree to them on a '
+              'screen that explains them, and then switch on Android\'s '
+              '"Notification access" yourself. The app then reads '
+              'notifications to ring an alarm when an app you chose shows '
+              'one, even when the app is closed or not in use.',
+          'Android\'s switch gives access to the notifications of all apps. '
+              'The app uses less than that: it looks at which app a '
+              'notification comes from, and only if you chose that app does '
+              'it read the title, sender and text, to compare them with the '
+              'words you set. Notifications of other apps are dropped unread.',
+          'This happens in the phone\'s memory at that moment. What a '
+              'notification says is never saved, logged, shown, uploaded, '
+              'shared or sold, and is not used for advertising or to profile '
+              'you. The app does not answer, change or dismiss notifications. '
+              'It keeps only when each app alarm last rang.',
+          'So that you can pick an app, the names and icons of the apps on '
+              'your phone are read and shown to you after you agreed. That '
+              'list is not kept or sent; only the apps you pick are saved '
+              'with your alarm.',
+          'Notifications are read only while at least one app alarm is '
+              'switched on. You can withdraw your consent at any time, as '
+              'easily as you gave it: Settings > App alarms > "Stop reading '
+              'notifications", or Android\'s "Notification access". The rest '
+              'of the app keeps working.',
         ]),
         const LegalSection('Your location', <String>[
           'The app collects location data to ring an alarm when you reach a '
@@ -126,7 +154,8 @@ LegalDocument privacyPolicy() => LegalDocument(
               'their consent, before you switch listening on.',
         ]),
         const LegalSection('What is stored on your phone', <String>[
-          'Your alarms, reminders and naps; your places (name, address, '
+          'Your alarms, reminders and naps; your app alarms with the apps '
+              'and words you chose; your places (name, address, '
               'coordinates, radius, schedule); your nights with their '
               'ratings, tags, notes and sound clips; your settings; and any '
               'ringtone file you pick. They are kept in the app\'s private '
@@ -159,6 +188,8 @@ LegalDocument privacyPolicy() => LegalDocument(
               'reminder, also over the lock screen, and to tell you while the '
               'app is tracking or watching.',
           'Exact alarms: to ring at the minute you set.',
+          'Notification access (optional): to ring when an app you chose '
+              'shows a notification. Only app alarms need it.',
           'Location (precise, and "Allow all the time"; optional): to ring '
               'when you arrive, including with the app closed or the screen '
               'off. Only place alarms need it.',
@@ -249,6 +280,12 @@ LegalDocument termsOfUse() => LegalDocument(
               'phones that close apps to save power. Place alarms also depend '
               'on GPS and network signal. Any of these can delay an alarm or '
               'reminder, make it quiet, or stop it from ringing.',
+          'An app alarm also depends on the other app: it rings only if that '
+              'app shows a notification on this phone, and only for what the '
+              'notification says. Android may hide the text of sensitive '
+              'notifications, such as one-time passwords, or disconnect the '
+              'app. It can ring late, for the wrong notification, or not at '
+              'all.',
           'An alarm set to ring only in earphones makes no sound when none '
               'are connected.',
           'Do not rely on the app as your only way to wake up, take '
@@ -278,6 +315,9 @@ LegalDocument termsOfUse() => LegalDocument(
               'Recording people without consent is illegal in many places; if '
               'you switch on listening at night, getting consent from anyone '
               'who may be heard is your responsibility.',
+          'Use app alarms only on your own phone and for your own '
+              'notifications. Do not set them up on somebody else\'s phone, or '
+              'to watch what somebody else receives.',
           'Do not break the law with the app, try to harm it or others with '
               'it, or present it as your own.',
         ]),
@@ -296,6 +336,11 @@ LegalDocument termsOfUse() => LegalDocument(
           ],
           links: _googleLinks,
         ),
+        const LegalSection('Other apps', <String>[
+          'The names and icons of other apps are shown only so that you can '
+              'recognise them. They belong to their owners, who have nothing '
+              'to do with this app and have not approved it.',
+        ]),
         const LegalSection('No warranty', <String>[
           'The app is provided free of charge, "as is" and "as available". To '
               'the fullest extent permitted by law, we give no warranties, '

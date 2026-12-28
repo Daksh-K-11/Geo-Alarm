@@ -6,6 +6,7 @@ import 'package:geo_alarm/features/alarms/domain/alarm.dart';
 import 'package:geo_alarm/features/alarms/domain/alarm_enums.dart';
 import 'package:geo_alarm/features/sleep/application/sleep_controller.dart';
 import 'package:geo_alarm/features/sleep/data/sleep_transfer.dart';
+import 'package:geo_alarm/features/sleep/domain/app_trigger.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_night.dart';
 import 'package:geo_alarm/features/sleep/domain/sleep_state.dart';
 import 'package:geo_alarm/features/sleep/domain/wake_alarm.dart';
@@ -124,6 +125,71 @@ void main() {
       expect(got.places.single.isEnabled, isFalse);
       expect(got.places.single.state, AlarmState.idle);
       expect(got.skipped, 0);
+    });
+
+    test('app alarms survive, but come back switched off', () async {
+      final WakeAlarm chat = WakeAlarm.fresh(AlarmKind.app, 'x', now).copyWith(
+        trigger: const AppTrigger(
+          package: 'demo.chat',
+          name: 'Chat',
+          match: AppMatch.title,
+          words: <String>['Mum'],
+          once: true,
+        ),
+      );
+      final String file = SleepTransfer.backup(
+        nights: <SleepNight>[],
+        alarms: <WakeAlarm>[chat],
+        settings: const SleepSettings(),
+      );
+      // Version 1.0.0 read up to 2, and would take it for a wake alarm.
+      expect((jsonDecode(file) as Map<String, dynamic>)['version'], 3);
+      final FakeSleepEngine engine = FakeSleepEngine();
+      await SleepController(
+        engine: engine,
+        nights: MemoryNights(),
+        clock: () => now,
+      ).import(file);
+      final WakeAlarm got = engine.saved.single;
+      expect(got.enabled, isFalse);
+      expect(got.trigger!.toJson(), chat.trigger!.toJson());
+    });
+
+    test('without app alarms, older versions can still read it', () {
+      final String file = SleepTransfer.backup(
+        nights: <SleepNight>[],
+        alarms: <WakeAlarm>[WakeAlarm.fresh(AlarmKind.alarm, 'a', now)],
+        settings: const SleepSettings(),
+      );
+      expect((jsonDecode(file) as Map<String, dynamic>)['version'], 2);
+    });
+
+    test('an app alarm that could never ring is not read', () {
+      for (final Map<String, dynamic>? trigger in <Map<String, dynamic>?>[
+        null,
+        <String, dynamic>{'match': 'any'},
+        <String, dynamic>{
+          'package': 'a',
+          'match': 'words',
+          'words': <String>[]
+        },
+        <String, dynamic>{'package': 'a', 'match': 'telepathy'},
+      ]) {
+        expect(
+          SleepSnapshot.fromJson(<String, dynamic>{
+            'alarms': <Object?>[
+              <String, dynamic>{'id': 'x', 'kind': 'app', 'trigger': trigger},
+            ],
+          }).alarms,
+          isEmpty,
+        );
+      }
+    });
+
+    test('an app alarm has no time to ring at', () {
+      final WakeAlarm a = WakeAlarm.fresh(AlarmKind.app, 'x', now);
+      expect(a.nextRing(now), isNull);
+      expect(a.isWake, isFalse);
     });
 
     test('broken entries are counted, not fatal', () {

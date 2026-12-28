@@ -32,6 +32,17 @@ object WakeController {
         WakeScheduler.sync(context)
     }
 
+    /** A notification matched the app alarm [id]. */
+    fun fireForApp(context: Context, id: String) {
+        val store = SleepStore.of(context)
+        val alarm = store.alarm(id) ?: return
+        if (!alarm.isApp || !alarm.enabled) return
+        store.setFired(id, System.currentTimeMillis())
+        if (alarm.ringsOnce) store.saveAlarm(alarm.copyWith("enabled", false))
+        startRing(context, alarm, snoozes = 0, checkRound = 0)
+        WakeScheduler.sync(context)
+    }
+
     /** Consumes an occurrence: one-time alarms switch off, naps disappear. */
     fun markDone(context: Context, alarm: WakeAlarm, occurrence: Long) {
         val store = SleepStore.of(context)
@@ -109,7 +120,7 @@ object WakeController {
     }
 
     /** A ring whose process died (reboot, killed): resume it, or call it missed. */
-    fun resumeRing(context: Context) {
+    fun resumeRing(context: Context, retry: Boolean = true) {
         val store = SleepStore.of(context)
         if (WakeRingService.running) return
         WakeRingService.restoreVolume(context)
@@ -117,7 +128,7 @@ object WakeController {
         val alarm = WakeAlarm(ring.getJSONObject("alarm"))
         val startedAt = ring.optLong("startedAt")
         if (System.currentTimeMillis() - startedAt < limitMs(store, alarm)) {
-            launchService(context, alarm, ring.optInt("snoozes"))
+            launchService(context, alarm, ring.optInt("snoozes"), retry)
         } else {
             endRing(context)
             WakeNotifications.showMissed(context, alarm, startedAt)
@@ -128,7 +139,9 @@ object WakeController {
     fun limitMs(store: SleepStore, alarm: WakeAlarm): Long =
         (if (alarm.isReminder) 1 else store.ringMinutes) * 60_000L
 
-    private fun launchService(context: Context, alarm: WakeAlarm, snoozes: Int) {
+    private fun launchService(
+        context: Context, alarm: WakeAlarm, snoozes: Int, retry: Boolean = true,
+    ) {
         val intent = Intent(context, WakeRingService::class.java)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -137,9 +150,12 @@ object WakeController {
                 context.startService(intent)
             }
         } catch (error: Exception) {
-            // Last resort: a full-screen notification that opens the app.
+            // Android may refuse a service started from the background, as for
+            // an app alarm. Show the full-screen notification at once, and try
+            // again from an exact alarm, which is allowed to.
             Log.e(TAG, "Could not start the ring service", error)
             WakeNotifications.postRinging(context, alarm, snoozes)
+            if (retry) WakeScheduler.resumeSoon(context)
         }
     }
 
@@ -186,6 +202,8 @@ object WakeController {
     }
 
     private fun awake(context: Context, alarm: WakeAlarm, checkRound: Int) {
+        // "Quiet for 5 minutes" counts from the answer, not from the first tone.
+        if (alarm.isApp) SleepStore.of(context).setFired(alarm.id, System.currentTimeMillis())
         // Only getting up ends the night; a reminder at 23:00 does not.
         if (alarm.isWake) SleepTrackService.stop(context, "alarm")
         if (alarm.wakeCheck && checkRound < MAX_CHECK_ROUNDS) {

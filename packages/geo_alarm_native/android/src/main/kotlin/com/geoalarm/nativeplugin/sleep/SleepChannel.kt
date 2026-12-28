@@ -5,11 +5,14 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Handler
+import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
+import java.util.concurrent.Executors
 import kotlin.math.sqrt
 
 /**
@@ -24,6 +27,10 @@ class SleepChannel(private val context: Context, messenger: BinaryMessenger) :
     private val shakes = EventChannel(messenger, "com.geoalarm.app/shakes")
     private var listener: (() -> Unit)? = null
     private val shakeStream = ShakeStream(context)
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Names and icons of installed apps take too long for the main thread. */
+    private val worker = Executors.newSingleThreadExecutor()
 
     init {
         methods.setMethodCallHandler(this)
@@ -44,6 +51,7 @@ class SleepChannel(private val context: Context, messenger: BinaryMessenger) :
 
     fun dispose() {
         unlisten()
+        worker.shutdown()
         shakeStream.onCancel(null)
         methods.setMethodCallHandler(null)
         events.setStreamHandler(null)
@@ -66,6 +74,8 @@ class SleepChannel(private val context: Context, messenger: BinaryMessenger) :
                     val alarm = WakeAlarm(JSONObject(requireNotNull(call.argument<String>("alarm"))))
                     require(alarm.id.isNotEmpty())
                     store.saveAlarm(alarm)
+                    // Just changed: the next notification counts.
+                    if (alarm.isApp) store.setFired(alarm.id, 0)
                     if (!alarm.enabled) dropSnooze(store, alarm.id)
                     WakeScheduler.sync(context)
                 }
@@ -113,6 +123,20 @@ class SleepChannel(private val context: Context, messenger: BinaryMessenger) :
                     SleepHub.launchAction = null
                     return result.success(action)
                 }
+                "setAppConsent" -> {
+                    store.appConsent = call.argument<Boolean>("agreed") ?: false
+                    WakeScheduler.sync(context)
+                }
+                "openAppAccess" -> return result.success(openAppAccess())
+                "installedApps" -> {
+                    // Which apps somebody has is personal: not before they agreed.
+                    require(store.appConsent)
+                    return inBackground(result) { InstalledApps.list(context) }
+                }
+                "appIcon" -> {
+                    val name = requireNotNull(call.argument<String>("package"))
+                    return inBackground(result) { InstalledApps.icon(context, name) }
+                }
                 "eraseAll" -> {
                     if (store.ring != null) WakeController.stop(context)
                     store.tracking = null
@@ -134,6 +158,22 @@ class SleepChannel(private val context: Context, messenger: BinaryMessenger) :
             result.error("sleep", error.message, null)
         }
     }
+
+    private fun inBackground(result: MethodChannel.Result, work: () -> Any?) {
+        worker.execute {
+            val answer = runCatching(work)
+            main.post {
+                answer.fold(result::success) { result.error("sleep", it.message, null) }
+            }
+        }
+    }
+
+    private fun openAppAccess(): Boolean =
+        NotifyAccess.settingsIntents(context).any { intent ->
+            runCatching {
+                context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+        }
 
     private fun dropSnooze(store: SleepStore, id: String) {
         if (store.snooze(id) == null) return

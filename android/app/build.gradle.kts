@@ -36,6 +36,11 @@ val hasReleaseKeystore: Boolean =
         .all { !keystoreProperties.getProperty(it).isNullOrBlank() } &&
         rootProject.file(keystoreProperties.getProperty("storeFile")).exists()
 
+// "Vigil Test": installs next to the version from Play, whose signature a local
+// build cannot match. Never upload one.
+//   flutter build apk --release --android-project-arg=testCopy=true
+val testCopy: Boolean = providers.gradleProperty("testCopy").orNull == "true"
+
 android {
     namespace = "com.geoalarm.app"
     compileSdk = 36
@@ -86,8 +91,11 @@ android {
         checkReleaseBuilds = false
     }
 
+    if (testCopy) sourceSets.getByName("release").res.srcDir("src/testCopy/res")
+
     buildTypes {
         release {
+            if (testCopy) applicationIdSuffix = ".test"
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {
