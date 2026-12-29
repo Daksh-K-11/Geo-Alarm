@@ -74,6 +74,59 @@ class LegalScreen extends StatelessWidget {
   }
 }
 
+class _Person extends StatelessWidget {
+  const _Person(this.person);
+
+  final LegalPerson person;
+
+  @override
+  Widget build(BuildContext context) {
+    final Survey s = Survey.of(context);
+    return MergeSemantics(
+      child: Panel(
+        child: Row(
+          children: <Widget>[
+            ExcludeSemantics(
+              child: Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: s.signal.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Text(
+                  person.name[0],
+                  style: s.display(26, color: s.signal),
+                  textScaler: TextScaler.noScaling,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(person.name, style: s.display(24)),
+                  const SizedBox(height: 2),
+                  Text(
+                    person.thanks,
+                    style: s.sans(
+                      14,
+                      weight: FontWeight.w400,
+                      color: s.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Section extends StatelessWidget {
   const _Section({required this.index, required this.section});
 
@@ -120,6 +173,11 @@ class _Section extends StatelessWidget {
                   height: 1.55,
                 ),
               ),
+            ),
+          for (final LegalPerson p in section.people)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _Person(p),
             ),
           for (final LegalLink link in section.links)
             PressScale(

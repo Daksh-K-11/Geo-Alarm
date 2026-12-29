@@ -27,6 +27,10 @@ String markdown(LegalDocument doc) {
         ..writeln(p)
         ..writeln();
     }
+    for (final LegalPerson p in s.people) {
+      b.writeln('- **${p.name}** · ${p.thanks}');
+    }
+    if (s.people.isNotEmpty) b.writeln();
     for (final LegalLink l in s.links) {
       b.writeln('- [${l.label}](${l.url})');
     }

@@ -79,9 +79,10 @@ These terms are governed by the laws of India. Please contact us first; most pro
 
 If one part of these terms turns out to be invalid, the rest stays in force. Google is not a party to this agreement and is not responsible for the app.
 
-## Credits
+## With thanks to
 
-Ideation: Gaurav R (sleep alarm, earphones) and Chintan Ritvik (notification alarms).
+- **Gaurav R** · Ideation: sleep alarm and earphones
+- **Chintan Ritvik** · Ideation: notification alarms
 
 ## Contact
 

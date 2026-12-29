@@ -54,11 +54,24 @@ class LegalLink {
   final String url;
 }
 
+/// Somebody to thank, and what for.
+class LegalPerson {
+  const LegalPerson(this.name, this.thanks);
+  final String name;
+  final String thanks;
+}
+
 class LegalSection {
-  const LegalSection(this.heading, this.paragraphs, {this.links = const []});
+  const LegalSection(
+    this.heading,
+    this.paragraphs, {
+    this.links = const <LegalLink>[],
+    this.people = const <LegalPerson>[],
+  });
   final String heading;
   final List<String> paragraphs;
   final List<LegalLink> links;
+  final List<LegalPerson> people;
 }
 
 class LegalDocument {
@@ -387,10 +400,14 @@ LegalDocument termsOfUse() => LegalDocument(
               'stays in force. Google is not a party to this agreement and is '
               'not responsible for the app.',
         ]),
-        LegalSection('Credits', <String>[
-          'Ideation: Gaurav R (sleep alarm, earphones) and Chintan Ritvik '
-              '(notification alarms).',
-        ]),
+        const LegalSection(
+          'With thanks to',
+          <String>[],
+          people: <LegalPerson>[
+            LegalPerson('Gaurav R', 'Ideation: sleep alarm and earphones'),
+            LegalPerson('Chintan Ritvik', 'Ideation: notification alarms'),
+          ],
+        ),
         LegalSection('Contact', <String>[
           'Effective ${LegalInfo.effectiveDate}. Questions or complaints: '
               '${LegalInfo.contactLine}',
