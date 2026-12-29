@@ -50,6 +50,7 @@ class WakeAlarm(val json: JSONObject) {
                 from = minute("from"),
                 to = minute("to"),
                 gapMinutes = t.optInt("gap", 5).coerceIn(0, 1440),
+                calls = t.optBoolean("calls"),
             )
         }
 

@@ -82,6 +82,7 @@ WakeAlarm _appAlarm() {
             words: <String>['server down', 'critical', 'out of memory'],
             except: <String>['test'],
             exceptFrom: <String>['Staging', 'Night shift robot'],
+            calls: true,
             from: 22 * 60,
             to: 7 * 60,
           ),

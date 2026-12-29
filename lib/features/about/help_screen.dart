@@ -98,6 +98,11 @@ const List<_Topic> _topics = <_Topic>[
             '"Try it" checks it against what the app is showing now.',
       ),
       (
+        'Calls',
+        'Calls and online meetings do not ring it, only messages do. Switch '
+            'on "Calls and meetings too" to ring once for each call.',
+      ),
+      (
         'Mails',
         'A notification holds only the beginning of a mail, about 1,000 '
             'characters. Choose words from the sender, the subject or the '

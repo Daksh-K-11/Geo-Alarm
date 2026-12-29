@@ -40,6 +40,7 @@ class AppTrigger {
     this.from,
     this.to,
     this.gapMinutes = 5,
+    this.calls = false,
     this.once = false,
   });
 
@@ -65,6 +66,7 @@ class AppTrigger {
       from: to == null ? null : from,
       to: from == null ? null : to,
       gapMinutes: ((j['gap'] as num?)?.toInt() ?? 5).clamp(0, 1440),
+      calls: j['calls'] as bool? ?? false,
       once: j['once'] as bool? ?? false,
     );
     if (t.problem != null) throw FormatException(t.problem!);
@@ -91,6 +93,9 @@ class AppTrigger {
 
   /// Quiet for this long after an answer.
   final int gapMinutes;
+
+  /// Calls and online meetings too, once each. Otherwise only messages.
+  final bool calls;
 
   /// Switches itself off after it rang.
   final bool once;
@@ -149,6 +154,7 @@ class AppTrigger {
         if (!allDay) 'from': from,
         if (!allDay) 'to': to,
         'gap': gapMinutes,
+        'calls': calls,
         'once': once,
       };
 
@@ -161,6 +167,7 @@ class AppTrigger {
     List<String>? exceptFrom,
     (int, int)? Function()? hours,
     int? gapMinutes,
+    bool? calls,
     bool? once,
   }) {
     final (int, int)? h = hours?.call();
@@ -174,6 +181,7 @@ class AppTrigger {
       from: hours == null ? from : h?.$1,
       to: hours == null ? to : h?.$2,
       gapMinutes: gapMinutes ?? this.gapMinutes,
+      calls: calls ?? this.calls,
       once: once ?? this.once,
     );
   }

@@ -22,19 +22,28 @@ class NotifyRule(
     val to: Int? = null,
     /** Quiet for this long after it rang. 0 = never quiet. */
     val gapMinutes: Int = 5,
+    /** Calls and online meetings too, not only messages. */
+    val calls: Boolean = false,
 ) {
     /**
      * [ongoing]: progress bars, players, "running" notices. They are not news,
-     * so they only count when the user asked for their words.
+     * so they only count when the user asked for their words. [call]: see
+     * [CallSigns].
      */
-    fun matches(title: String, text: String, ongoing: Boolean = false): Boolean {
+    fun matches(
+        title: String,
+        text: String,
+        ongoing: Boolean = false,
+        call: Boolean = false,
+    ): Boolean {
+        if (call && !calls) return false
         val all = NotifyText("$title\n$text")
         if (except.any(all::hasPhrase)) return false
         val head = NotifyText(title)
         if (exceptFrom.any(head::hasName)) return false
         return when (match) {
-            ANY -> !ongoing
-            TITLE -> words.any(head::has)
+            ANY -> call || !ongoing
+            TITLE -> (call || !ongoing) && words.any(head::has)
             WORDS -> words.any(all::has)
             else -> false
         }

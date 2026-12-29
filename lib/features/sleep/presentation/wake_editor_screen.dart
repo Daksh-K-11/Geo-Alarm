@@ -214,6 +214,7 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
     ].join(', ');
     return 'Rings for '
         '${t.match == AppMatch.any ? t.what : 'notifications ${t.what}'}'
+        '${t.calls ? ', calls too' : ''}'
         '${t.never.isEmpty ? '' : ', ${t.never}'}'
         '${when.isEmpty ? '' : ' · $when'}.';
   }

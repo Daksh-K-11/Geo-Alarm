@@ -35,6 +35,13 @@ void main() {
     // Alarms saved before there was such a list.
     final Map<String, dynamic> old = family.toJson()..remove('exceptFrom');
     expect(AppTrigger.fromJson(old).exceptFrom, isEmpty);
+    // Nor a choice about calls: they stay silent.
+    old.remove('calls');
+    expect(AppTrigger.fromJson(old).calls, isFalse);
+    expect(
+      AppTrigger.fromJson(family.copyWith(calls: true).toJson()).calls,
+      isTrue,
+    );
     // The same name on both sides could never ring.
     expect(
       family.copyWith(words: <String>['dad']).problem,

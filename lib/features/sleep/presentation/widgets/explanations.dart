@@ -50,6 +50,13 @@ const Info appAlarmInfo = Info('Strictly by notification', <InfoPoint>[
         'the chat not muted.',
   ),
   InfoPoint(
+    Icons.call_outlined,
+    'Messages, not calls',
+    'Calls and online meetings stay silent unless you switch them on. Then '
+        'each rings once, however many people join or leave. A few apps do '
+        'not mark their calls, so one may be missed or taken for a message.',
+  ),
+  InfoPoint(
     Icons.short_text_rounded,
     'It knows what the notification says',
     'Not what is inside the app. Of a mail that is usually the sender, the '

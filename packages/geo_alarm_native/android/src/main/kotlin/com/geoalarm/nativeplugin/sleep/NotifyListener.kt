@@ -31,6 +31,7 @@ import android.util.Log
 class NotifyListener : NotificationListenerService() {
 
     private val seen = SeenParts()
+    private val calls = CallWatch()
     private val main = Handler(Looper.getMainLooper())
 
     override fun onListenerConnected() {
@@ -66,7 +67,9 @@ class NotifyListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        sbn?.let { seen.forget(it.key) }
+        sbn ?: return
+        seen.forget(sbn.key)
+        calls.ended(sbn.packageName, sbn.key, System.currentTimeMillis())
     }
 
     private fun check(sbn: StatusBarNotification) {
@@ -93,10 +96,23 @@ class NotifyListener : NotificationListenerService() {
     fun noteShowing() {
         runCatching {
             for (sbn in activeNotifications.orEmpty()) {
-                if (alarmsFor(sbn).isNotEmpty()) seen.fresh(sbn.key, NotifyReader.parts(sbn.notification))
+                if (alarmsFor(sbn).isEmpty()) continue
+                seen.fresh(sbn.key, NotifyReader.parts(sbn.notification))
+                noteCall(sbn, old = true)
             }
         }
     }
+
+    private fun noteCall(sbn: StatusBarNotification, old: Boolean = false): Boolean = calls.note(
+        app = sbn.packageName,
+        key = sbn.key,
+        kind = NotifyReader.call(sbn),
+        now = System.currentTimeMillis(),
+        showing = runCatching {
+            activeNotifications.filter { it.packageName == sbn.packageName }.map { it.key }.toSet()
+        }.getOrNull(),
+        old = old,
+    )
 
     private fun isSummary(sbn: StatusBarNotification) =
         sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
@@ -119,7 +135,8 @@ class NotifyListener : NotificationListenerService() {
             alarm.rule.matches(
                 NotifyReader.from(n),
                 NotifyReader.parts(n).joinToString("\n") { p -> p.text },
-                it.isOngoing || NotifyReader.isStatus(n),
+                NotifyReader.isStatus(it),
+                NotifyReader.call(it).let { c -> c == CallKind.LIVE || c == CallKind.MISSED },
             )
         }
         return intArrayOf(all.size, hits)
@@ -133,15 +150,18 @@ class NotifyListener : NotificationListenerService() {
     private fun compare(sbn: StatusBarNotification) {
         val store = SleepStore.of(this)
         val n = sbn.notification
+        val call = noteCall(sbn)
         val news = seen.fresh(sbn.key, NotifyReader.parts(n))
         if (news.isEmpty()) return
         val from = NotifyReader.from(n)
         val text = news.joinToString("\n")
-        val status = sbn.isOngoing || NotifyReader.isStatus(n)
+        val status = NotifyReader.isStatus(sbn)
 
         val now = System.currentTimeMillis()
         val alarm = alarmsFor(sbn)
-            .filter { it.rule.activeAt(now) && it.rule.matches(from, text, status) }
+            .filter { it.rule.activeAt(now) && it.rule.matches(from, text, status, call) }
+            // Once per call, not each time somebody joins or leaves.
+            .filter { !call || calls.mayRing(sbn.packageName, it.id) }
             // "From Mum" wins over "anything".
             .minByOrNull { if (it.rule.match == NotifyRule.ANY) 1 else 0 }
             ?: return
@@ -174,11 +194,33 @@ object NotifyReader {
     private const val MAX_CHARS = 8000
 
     /** Bars, players and "running" notices: a state, not a message. */
-    fun isStatus(n: Notification): Boolean = n.category in setOf(
+    fun isStatus(sbn: StatusBarNotification): Boolean =
+        (sbn.isOngoing && messages(sbn.notification.extras).isEmpty()) ||
+            sbn.notification.category in statuses
+
+    private val statuses = setOf(
         Notification.CATEGORY_PROGRESS,
         Notification.CATEGORY_SERVICE,
         Notification.CATEGORY_TRANSPORT,
     )
+
+    /** A call or a message? */
+    fun call(sbn: StatusBarNotification): CallKind {
+        val n = sbn.notification
+        val x = n.extras
+        return CallSigns.kind(
+            category = n.category,
+            channel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) n.channelId else null,
+            chat = messages(x).isNotEmpty(),
+            callStyle = x.getString(Notification.EXTRA_TEMPLATE).orEmpty().endsWith("\$CallStyle"),
+            fullScreen = n.fullScreenIntent != null,
+            ongoing = sbn.isOngoing,
+            lines = listOfNotNull(
+                x.getCharSequence(Notification.EXTRA_TITLE),
+                x.getCharSequence(Notification.EXTRA_TEXT),
+            ).map { it.toString() },
+        )
+    }
 
     /** Who or what it is from. */
     @Suppress("DEPRECATION")

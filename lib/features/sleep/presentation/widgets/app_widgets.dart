@@ -104,6 +104,7 @@ class AppAlarmRow extends StatelessWidget {
     final String what = '${t.what[0].toUpperCase()}${t.what.substring(1)}';
     final String facts = <String>[
       if (a.label.isNotEmpty) t.name,
+      if (t.calls) 'Calls too',
       if (t.never.isNotEmpty)
         '${t.never[0].toUpperCase()}${t.never.substring(1)}',
       if (a.days.isNotEmpty) a.daysLabel,
@@ -438,7 +439,16 @@ class AppTriggerForm extends StatelessWidget {
                   : null,
             ),
           ),
-        const SizedBox(height: 10),
+        SwitchRow(
+          title: 'Calls and meetings too',
+          subtitle: t.calls
+              ? 'Rings once per call, not when people join or leave.'
+              : 'Off: a call stays silent, only messages ring.',
+          value: t.calls,
+          last: true,
+          onChanged: (bool v) => onChanged(t.copyWith(calls: v)),
+        ),
+        const SizedBox(height: 16),
         Text(
           'But never if it is from',
           style: s.sans(16, weight: FontWeight.w600),
