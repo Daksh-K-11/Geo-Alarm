@@ -135,18 +135,32 @@ final List<WakeAlarm> _timers = <WakeAlarm>[
     output: RingOutput.earphonesOnly,
   ),
   _timer(AlarmKind.alarm, 'a2', 18, 0, 'Leave for training'),
-  // An invented app: no real one is shown or implied.
+  // Invented people, and a letter instead of the app's own icon.
   WakeAlarm.fresh(AlarmKind.app, 'x1', DateTime(2026, 12, 25, 12)).copyWith(
     trigger: const AppTrigger(
-      package: 'demo.chat',
-      name: 'Messages',
+      package: 'demo.mail',
+      name: 'Gmail',
       match: AppMatch.title,
-      words: <String>['Mum', 'Dad'],
+      words: <String>['Anita Rao (CEO)'],
     ),
   ),
   _pills,
   _timer(AlarmKind.reminder, 'r2', 21, 0, 'Water the plants'),
 ];
+
+/// Only for the editor, so that the list of alarms stays short.
+final WakeAlarm _teams = WakeAlarm.fresh(
+  AlarmKind.app,
+  'x2',
+  DateTime(2026, 12, 25, 12),
+).copyWith(
+  trigger: const AppTrigger(
+    package: 'demo.work',
+    name: 'Microsoft Teams',
+    match: AppMatch.title,
+    words: <String>['Priya Shah', 'Rahul Verma', 'Neha Iyer'],
+  ),
+);
 
 List<SleepNight> _nights() {
   final DateTime now = DateTime.now();
@@ -209,6 +223,7 @@ Future<void> _shoot(
   bool dark = false,
   bool ringing = false,
   RingState? wakeRing,
+  List<WakeAlarm> extra = const <WakeAlarm>[],
   Future<void> Function()? before,
 }) async {
   tester.view
@@ -238,7 +253,7 @@ Future<void> _shoot(
         sleepEngineProvider.overrideWithValue(
           FakeSleepEngine(
             SleepSnapshot(
-              alarms: _timers,
+              alarms: <WakeAlarm>[..._timers, ...extra],
               ring: wakeRing,
               appAccess: const AppAccess(granted: true, consent: true),
             ),
@@ -338,7 +353,8 @@ void main() {
     await _shoot(
       tester,
       '7_app_alarm',
-      const WakeEditorScreen(alarmId: 'x1'),
+      const WakeEditorScreen(alarmId: 'x2'),
+      extra: <WakeAlarm>[_teams],
     );
     await _shoot(
       tester,

@@ -387,6 +387,10 @@ LegalDocument termsOfUse() => LegalDocument(
               'stays in force. Google is not a party to this agreement and is '
               'not responsible for the app.',
         ]),
+        LegalSection('Credits', <String>[
+          'Ideation: Gaurav R (sleep alarm, earphones) and Chintan Ritvik '
+              '(notification alarms).',
+        ]),
         LegalSection('Contact', <String>[
           'Effective ${LegalInfo.effectiveDate}. Questions or complaints: '
               '${LegalInfo.contactLine}',
