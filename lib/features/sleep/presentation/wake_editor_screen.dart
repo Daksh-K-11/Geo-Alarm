@@ -10,6 +10,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/survey.dart';
 import '../../../core/ui/controls.dart';
 import '../../../core/ui/elements.dart';
+import '../../../core/ui/info.dart';
 import '../../../providers/app_providers.dart';
 import '../../../services/audio_service.dart';
 import '../../../services/vibration_service.dart';
@@ -17,6 +18,9 @@ import '../../alarms/domain/alarm.dart';
 import '../../alarms/domain/alarm_enums.dart' as tones;
 import '../../alarms/presentation/widgets/ringtone_selector.dart';
 import '../../alarms/presentation/widgets/vibration_selector.dart';
+import '../../settings/application/readiness.dart';
+import '../../settings/presentation/permissions_screen.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/sleep_controller.dart';
 import '../domain/app_trigger.dart';
 import '../domain/sleep_state.dart';
@@ -24,6 +28,7 @@ import '../domain/wake_alarm.dart';
 import 'sleep_shell.dart';
 import 'widgets/alarm_widgets.dart';
 import 'widgets/app_widgets.dart';
+import 'widgets/explanations.dart';
 
 /// Create or edit a wake alarm, an alarm, a reminder or an app alarm; each shows only what
 /// makes sense for it. Nothing is saved until Save.
@@ -209,6 +214,7 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
     ].join(', ');
     return 'Rings for '
         '${t.match == AppMatch.any ? t.what : 'notifications ${t.what}'}'
+        '${t.never.isEmpty ? '' : ', ${t.never}'}'
         '${when.isEmpty ? '' : ' · $when'}.';
   }
 
@@ -274,7 +280,17 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
       } else if (next != null) {
         showSurveyToast(context, 'Rings ${untilLabel(next, DateTime.now())}');
       }
-      _leave();
+      // Saved, but would it be heard and seen? If not, the next screen is
+      // the one that puts it right.
+      if (await guideToPermissions(
+        context,
+        ref,
+        a.isApp ? Feature.app : Feature.alarm,
+        replace: true,
+      )) {
+        return;
+      }
+      if (mounted) _leave();
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -291,6 +307,7 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
         summary: _sentence(a),
         onPick: _pickApp,
         onChanged: change,
+        onTry: () => ref.read(sleepEngineProvider).tryAppAlarm(_current),
       ),
       const SizedBox(height: 28),
       const SectionLabel('Only at these times'),
@@ -397,37 +414,48 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
       child: Scaffold(
         body: PageBody(
           top: 10,
+          header: Row(
+            children: <Widget>[
+              RoundIconButton(
+                icon: Icons.arrow_back_rounded,
+                tooltip: 'Back',
+                filled: true,
+                onPressed: _back,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    if (widget.alarmId != null) ...<Widget>[
+                      RoundIconButton(
+                        icon: Icons.delete_outline_rounded,
+                        tooltip: 'Delete',
+                        filled: true,
+                        onPressed: () => _delete(a),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    const SettingsButton(),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 130),
+                        child: SignalButton(
+                          label: 'Save',
+                          height: 48,
+                          busy: _saving,
+                          onPressed: _save,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                RoundIconButton(
-                  icon: Icons.arrow_back_rounded,
-                  tooltip: 'Back',
-                  filled: true,
-                  onPressed: _back,
-                ),
-                const Spacer(),
-                if (widget.alarmId != null) ...<Widget>[
-                  RoundIconButton(
-                    icon: Icons.delete_outline_rounded,
-                    tooltip: 'Delete',
-                    filled: true,
-                    onPressed: () => _delete(a),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                SizedBox(
-                  width: 130,
-                  child: SignalButton(
-                    label: 'Save',
-                    height: 48,
-                    busy: _saving,
-                    onPressed: _save,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 8),
             Text(
               switch (a.kind) {
                 AlarmKind.wake => 'WAKE ALARM',
@@ -510,12 +538,15 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
             ],
             const SizedBox(height: 28),
             if (a.isWake) ...<Widget>[
-              const SectionLabel('Smart wake'),
+              const SectionLabel(
+                'Smart wake',
+                trailing: InfoButton(smartWakeInfo),
+              ),
               _title(
                 s,
                 'Ring early in light sleep',
-                'Up to this long before ${a.time}, never after. Works on nights '
-                    'you track; otherwise it rings on time.',
+                'Up to this long before ${a.time}. Works on nights you track; '
+                    'otherwise it rings on time.',
               ),
               _rail(
                 const <int, String>{
@@ -528,6 +559,36 @@ class _WakeEditorScreenState extends ConsumerState<WakeEditorScreen> {
                 a.smartMinutes,
                 (int v) => _set(a.copyWith(smartMinutes: v)),
               ),
+              if (a.smartMinutes > 0) ...<Widget>[
+                _title(
+                  s,
+                  'If light sleep does not come by ${a.time}',
+                  'Should it ring all the same?',
+                ),
+                ChoiceCard(
+                  icon: Icons.alarm_on_rounded,
+                  title: 'Always ring',
+                  about: 'At ${a.time} at the latest.',
+                  selected: !a.smartOnly,
+                  onTap: () => _set(a.copyWith(smartOnly: false)),
+                ),
+                const SizedBox(height: 10),
+                ChoiceCard(
+                  icon: Icons.bedtime_outlined,
+                  title: 'Only in light sleep',
+                  about: 'Lets you sleep on, and leaves a notice.',
+                  selected: a.smartOnly,
+                  onTap: () => _set(a.copyWith(smartOnly: true)),
+                  child: a.smartOnly
+                      ? Text(
+                          'It may not ring at all. Do not use it for anything '
+                          'you cannot miss.',
+                          style: s.sans(13.5, color: s.caution, height: 1.4),
+                        )
+                      : null,
+                ),
+                const SizedBox(height: 8),
+              ],
               SwitchRow(
                 title: 'Sunrise screen',
                 subtitle:

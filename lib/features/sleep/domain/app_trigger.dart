@@ -7,9 +7,13 @@ enum AppMatch {
   any('Any notification', 'Whatever it says.'),
   title(
     'From someone',
-    'A person, group or subject: looks only at the title of the notification.',
+    'A person, a group or a mail address: looks only at who it is from.',
   ),
-  words('With certain words', 'Anywhere in the notification.');
+  words(
+    'With certain words',
+    'Anywhere in it, in any order. Put words in "quotes" to find exactly '
+        'those.',
+  );
 
   const AppMatch(this.label, this.about);
   final String label;
@@ -32,6 +36,7 @@ class AppTrigger {
     this.match = AppMatch.any,
     this.words = const <String>[],
     this.except = const <String>[],
+    this.exceptFrom = const <String>[],
     this.from,
     this.to,
     this.gapMinutes = 5,
@@ -56,6 +61,7 @@ class AppTrigger {
       match: AppMatch.parse(j['match']),
       words: words('words'),
       except: words('except'),
+      exceptFrom: words('exceptFrom'),
       from: to == null ? null : from,
       to: from == null ? null : to,
       gapMinutes: ((j['gap'] as num?)?.toInt() ?? 5).clamp(0, 1440),
@@ -75,6 +81,9 @@ class AppTrigger {
 
   /// Any of these keeps it silent.
   final List<String> except;
+
+  /// Silent when it is from one of these, whatever it says.
+  final List<String> exceptFrom;
 
   /// Minutes of the day, both or neither; may run past midnight.
   final int? from;
@@ -98,6 +107,13 @@ class AppTrigger {
           ? 'Add who it should be from.'
           : 'Add at least one word.';
     }
+    final Set<String> never = <String>{
+      for (final String n in exceptFrom) n.toLowerCase(),
+    };
+    if (match == AppMatch.title &&
+        words.every((String w) => never.contains(w.toLowerCase()))) {
+      return '${_list(words)} cannot both ring and never ring.';
+    }
     return null;
   }
 
@@ -109,9 +125,15 @@ class AppTrigger {
   String get what => switch (match) {
         AppMatch.any => 'any notification',
         AppMatch.title => 'from ${_list(words)}',
-        AppMatch.words =>
-          'with ${_list(<String>[for (final String w in words) '"$w"'])}',
+        AppMatch.words => 'with ${_list(<String>[
+                for (final String w in words)
+                  w.startsWith('"') || w.startsWith('\u201c') ? w : '"$w"',
+              ])}',
       };
+
+  /// `never from Dad`, or nothing.
+  String get never =>
+      exceptFrom.isEmpty ? '' : 'never from ${_list(exceptFrom)}';
 
   static String clock(int minutes) => clockLabel(minutes ~/ 60, minutes % 60);
 
@@ -123,6 +145,7 @@ class AppTrigger {
         'match': match.name,
         'words': words,
         'except': except,
+        'exceptFrom': exceptFrom,
         if (!allDay) 'from': from,
         if (!allDay) 'to': to,
         'gap': gapMinutes,
@@ -135,6 +158,7 @@ class AppTrigger {
     AppMatch? match,
     List<String>? words,
     List<String>? except,
+    List<String>? exceptFrom,
     (int, int)? Function()? hours,
     int? gapMinutes,
     bool? once,
@@ -146,6 +170,7 @@ class AppTrigger {
       match: match ?? this.match,
       words: words ?? this.words,
       except: except ?? this.except,
+      exceptFrom: exceptFrom ?? this.exceptFrom,
       from: hours == null ? from : h?.$1,
       to: hours == null ? to : h?.$2,
       gapMinutes: gapMinutes ?? this.gapMinutes,

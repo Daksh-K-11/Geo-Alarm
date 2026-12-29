@@ -6,6 +6,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/survey.dart';
 import '../../../core/ui/controls.dart';
 import '../../../core/ui/elements.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/sleep_controller.dart';
 import '../domain/sleep_night.dart';
 import '../domain/wake_alarm.dart';
@@ -305,6 +306,8 @@ class _Header extends StatelessWidget {
             onPressed: onBack,
           ),
           const Spacer(),
+          const SettingsButton(),
+          const SizedBox(width: 10),
           SizedBox(
             width: 130,
             child: SignalButton(

@@ -1,7 +1,7 @@
 name: geo_alarm
 description: Alarms, reminders, sleep tracking and alarms for places. No backend, no cloud.
 publish_to: "none"
-version: 1.1.0+2
+version: 1.1.0+4
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -78,6 +78,8 @@ flutter:
     - assets/sounds/radar.wav
     - assets/sounds/siren.wav
     - assets/sounds/chime.wav
+    - assets/sounds/marimba.wav
+    - assets/sounds/daybreak.wav
     - assets/fonts/OFL-instrumentsans.txt
     - assets/fonts/OFL-bigshouldersdisplay.txt
     - assets/fonts/OFL-jetbrainsmono.txt

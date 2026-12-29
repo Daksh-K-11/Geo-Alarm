@@ -58,6 +58,18 @@ class BundledTones {
     'Radar': 'assets/sounds/radar.wav',
     'Siren': 'assets/sounds/siren.wav',
     'Chime': 'assets/sounds/chime.wav',
+    'Marimba': 'assets/sounds/marimba.wav',
+    'Daybreak': 'assets/sounds/daybreak.wav',
+  };
+
+  /// What each one sounds like, to choose without playing them all.
+  static const Map<String, String> about = <String, String>{
+    'Classic': 'Four quick beeps',
+    'Radar': 'Clear pings with an echo',
+    'Siren': 'A loud wail, the hardest to miss',
+    'Chime': 'Bells, going up',
+    'Marimba': 'A light tune on wooden bars',
+    'Daybreak': 'Soft notes, the gentlest',
   };
 
   /// Asset path for a bundled tone, by name. Alarms saved before the tones

@@ -1,12 +1,12 @@
 # Vigil: Privacy policy
 
-_Effective 28 December 2026_
+_Effective 29 December 2026_
 
 **No account, no ads, no analytics, no servers of ours. Your alarms, reminders, sleep, notifications and location stay on your phone.**
 
 ## Who we are
 
-This policy explains how Vigil ("the app"), published by Daksh Of All Trades ("we"), handles your information. It applies from 28 December 2026.
+This policy explains how Vigil ("the app"), published by Daksh Of All Trades ("we"), handles your information. It applies from 29 December 2026.
 
 We run no servers for the app. We do not receive, store or see your alarms, reminders, notifications, sleep, sound recordings, location or anything else you do in it.
 
@@ -24,7 +24,7 @@ This happens in the phone's memory at that moment. What a notification says is n
 
 So that you can pick an app, the names and icons of the apps on your phone are read and shown to you after you agreed. That list is not kept or sent; only the apps you pick are saved with your alarm.
 
-Notifications are read only while at least one app alarm is switched on. You can withdraw your consent at any time, as easily as you gave it: Settings > App alarms > "Stop reading notifications", or Android's "Notification access". The rest of the app keeps working.
+Notifications are read only while at least one app alarm is switched on, and for a moment when you tap "Try it" to test an app alarm against what that app is showing; you then see only how many would ring. You can withdraw your consent at any time, as easily as you gave it: Settings > App alarms > "Stop reading notifications", or Android's "Notification access". The rest of the app keeps working.
 
 ## Your location
 

@@ -79,6 +79,7 @@ class WakeAlarm {
     this.nap = false,
     this.skipUntil = 0,
     this.smartMinutes = 30,
+    this.smartOnly = false,
     this.toneSource = RingtoneSource.bundled,
     this.toneName = 'Chime',
     this.tonePath = 'assets/sounds/chime.wav',
@@ -179,6 +180,7 @@ class WakeAlarm {
       nap: j['nap'] as bool? ?? false,
       skipUntil: integer('skipUntil', 0),
       smartMinutes: integer('smartMinutes', 0),
+      smartOnly: j['smartOnly'] as bool? ?? false,
       toneSource: _sources[j['toneSource']] ?? RingtoneSource.bundled,
       toneName: j['toneName'] as String? ?? 'Chime',
       // Classic was an .mp3 before it was synthesised.
@@ -244,6 +246,12 @@ class WakeAlarm {
   /// While sleep is tracked, may ring this many minutes early if the sleeper
   /// is stirring anyway. 0 = exactly on time.
   final int smartMinutes;
+
+  /// Stays silent if light sleep never came. Rings on time all the same when
+  /// the night was not watched: see `SmartWake` in SleepDetector.kt.
+  final bool smartOnly;
+
+  bool get onlyInLightSleep => isWake && smartMinutes > 0 && smartOnly;
 
   final RingtoneSource toneSource;
   final String toneName;
@@ -370,6 +378,7 @@ class WakeAlarm {
         'nap': nap,
         'skipUntil': skipUntil,
         'smartMinutes': smartMinutes,
+        'smartOnly': smartOnly,
         'toneSource': _sources.entries
             .firstWhere(
               (MapEntry<String, RingtoneSource> e) => e.value == toneSource,
@@ -403,6 +412,7 @@ class WakeAlarm {
     Set<int>? days,
     int? skipUntil,
     int? smartMinutes,
+    bool? smartOnly,
     int? rampSeconds,
     int? volume,
     VibrationPreset? vibration,
@@ -431,6 +441,7 @@ class WakeAlarm {
         nap: nap,
         skipUntil: skipUntil ?? this.skipUntil,
         smartMinutes: smartMinutes ?? this.smartMinutes,
+        smartOnly: smartOnly ?? this.smartOnly,
         toneSource: tone == null ? toneSource : tone.$1,
         toneName: tone == null ? toneName : tone.$2,
         tonePath: tone == null ? tonePath : tone.$3,

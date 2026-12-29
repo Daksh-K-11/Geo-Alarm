@@ -14,7 +14,10 @@ import '../../../core/ui/instruments.dart';
 import '../../../core/utils/distance_utils.dart';
 import '../../../providers/app_providers.dart';
 import '../../../services/permission_service.dart';
+import '../../settings/application/readiness.dart';
 import '../../settings/application/settings_controller.dart';
+import '../../settings/presentation/permissions_screen.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/alarm_controller.dart';
 import '../application/monitor_status_provider.dart';
 import '../domain/alarm.dart';
@@ -159,8 +162,19 @@ class HomeScreen extends ConsumerWidget {
                                           .contains(alarm.id),
                                       onTap: () => context
                                           .push(AppRoutes.edit(alarm.id)),
-                                      onToggle: (bool v) => controller
-                                          .setEnabled(alarm, enabled: v),
+                                      onToggle: (bool v) async {
+                                        await controller.setEnabled(
+                                          alarm,
+                                          enabled: v,
+                                        );
+                                        if (v && context.mounted) {
+                                          await guideToPermissions(
+                                            context,
+                                            ref,
+                                            Feature.place,
+                                          );
+                                        }
+                                      },
                                       onDelete: () =>
                                           _delete(context, ref, alarm),
                                       onDuplicate: () async {
@@ -306,12 +320,7 @@ class _Header extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            RoundIconButton(
-              icon: Icons.tune_rounded,
-              tooltip: 'Settings',
-              filled: true,
-              onPressed: () => context.push(AppRoutes.settings),
-            ),
+            const SettingsButton(),
           ],
         ),
         const SizedBox(height: 26),
@@ -388,7 +397,9 @@ class _PermissionStrip extends ConsumerWidget {
                         .enableLocationService();
                     ref.invalidate(permissionStatusProvider);
                   } else {
-                    await context.push(AppRoutes.settings);
+                    await context.push(
+                      '${AppRoutes.permissions}?for=${Feature.place.name}',
+                    );
                   }
                 },
                 semanticLabel: '$message. Tap to fix.',

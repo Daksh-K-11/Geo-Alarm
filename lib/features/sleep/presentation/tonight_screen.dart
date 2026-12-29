@@ -9,6 +9,9 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/survey.dart';
 import '../../../core/ui/controls.dart';
 import '../../../core/ui/elements.dart';
+import '../../settings/application/readiness.dart';
+import '../../settings/presentation/permissions_screen.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/sleep_controller.dart';
 import '../domain/sleep_night.dart';
 import '../domain/sleep_state.dart';
@@ -64,6 +67,8 @@ class _TonightScreenState extends ConsumerState<TonightScreen>
 
   Future<void> _start(SleepSettings settings) async {
     await Permission.notification.request();
+    if (!mounted) return;
+    await guideToPermissions(context, ref, Feature.sleep);
     bool sound = settings.trackSound;
     if (sound && !await Permission.microphone.isGranted) {
       if (!mounted) return;
@@ -107,12 +112,7 @@ class _TonightScreenState extends ConsumerState<TonightScreen>
           Row(
             children: <Widget>[
               const Expanded(child: Wordmark()),
-              RoundIconButton(
-                icon: Icons.tune_rounded,
-                tooltip: 'Settings',
-                filled: true,
-                onPressed: () => context.push(AppRoutes.settings),
-              ),
+              const SettingsButton(),
             ],
           ),
           const SizedBox(height: 22),
@@ -124,7 +124,9 @@ class _TonightScreenState extends ConsumerState<TonightScreen>
             next == null
                 ? 'Sleep in, or add one.'
                 : '${untilLabel(next.nextAt!, now)}.',
-            style: s.display(48, color: next == null ? s.inkMuted : s.signal),
+            style: next == null
+                ? s.display(30, color: s.inkMuted)
+                : s.display(48, color: s.signal),
           ),
           if (next == null && early != null) ...<Widget>[
             const SizedBox(height: 10),
@@ -139,7 +141,8 @@ class _TonightScreenState extends ConsumerState<TonightScreen>
           if (next != null) ...<Widget>[
             const SizedBox(height: 10),
             Text(
-              _bedtimeLine(next.nextAt!, snap.settings.goalMinutes, now),
+              '${_bedtimeLine(next.nextAt!, snap.settings.goalMinutes, now)}'
+              '${next.onlyInLightSleep ? ' Rings only in light sleep.' : ''}',
               style: s.sans(15, weight: FontWeight.w400, color: s.inkMuted),
             ),
           ],

@@ -9,7 +9,9 @@ import '../../../../core/ui/controls.dart';
 import '../../../../core/ui/elements.dart';
 import '../../../../providers/app_providers.dart';
 import '../../../../services/permission_service.dart';
+import '../../../settings/application/readiness.dart';
 import '../../../settings/application/settings_controller.dart';
+import '../../../settings/presentation/permissions_screen.dart';
 import '../../application/sleep_controller.dart';
 import '../../domain/sleep_engine.dart';
 import '../../domain/sleep_night.dart';
@@ -58,6 +60,11 @@ mixin AlarmActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (!await attempt(() => engine.saveAlarm(next)) || !on || !mounted) return;
     final DateTime? at = next.nextRing(now);
     if (at != null) showSurveyToast(context, 'Rings ${untilLabel(at, now)}');
+    await guideToPermissions(
+      context,
+      ref,
+      a.isApp ? Feature.app : Feature.alarm,
+    );
   }
 
   Widget alarmRow(WakeAlarm a) => a.isApp
@@ -275,7 +282,10 @@ class AlarmRow extends StatelessWidget {
     final bool on = a.enabled && !skipping && a.nextRing(now) != null;
     final List<String> facts = <String>[
       a.daysLabel,
-      if (a.isWake && a.smartMinutes > 0) 'Smart ${a.smartMinutes} min',
+      if (a.onlyInLightSleep)
+        'Only in light sleep'
+      else if (a.isWake && a.smartMinutes > 0)
+        'Smart ${a.smartMinutes} min',
       if (a.puzzle != WakePuzzle.none) a.puzzle.label,
       if (a.output != RingOutput.speaker) a.output.label,
       if (a.insist && a.isReminder) 'Until done',

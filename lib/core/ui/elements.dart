@@ -34,7 +34,7 @@ class SectionLabel extends StatelessWidget {
           // Wraps on a small screen with large text instead of overflowing.
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+              maxWidth: MediaQuery.sizeOf(context).width * 0.44,
             ),
             child: Text(
               label.toUpperCase(),

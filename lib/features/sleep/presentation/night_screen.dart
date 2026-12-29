@@ -9,6 +9,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/survey.dart';
 import '../../../core/ui/controls.dart';
 import '../../../core/ui/elements.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/sleep_controller.dart';
 import '../domain/sleep_night.dart';
 import '../domain/sleep_state.dart';
@@ -119,6 +120,8 @@ class NightScreen extends ConsumerWidget {
                 filled: true,
                 onPressed: () => _delete(context, ref, n),
               ),
+              const SizedBox(width: 10),
+              const SettingsButton(),
             ],
           ),
           const SizedBox(height: 20),

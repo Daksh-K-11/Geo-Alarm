@@ -3,11 +3,14 @@ package com.geoalarm.nativeplugin.sleep
 import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.Person
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
@@ -27,11 +30,13 @@ import android.util.Log
  */
 class NotifyListener : NotificationListenerService() {
 
-    private val repeats = RepeatGuard()
+    private val seen = SeenParts()
+    private val main = Handler(Looper.getMainLooper())
 
     override fun onListenerConnected() {
         instance = this
         connected = true
+        noteShowing()
         // Android binds it at boot; let go again if there is nothing to do.
         if (!NotifyAccess.wanted(SleepStore.of(this))) NotifyAccess.refresh(this)
         SleepHub.changed()
@@ -45,6 +50,7 @@ class NotifyListener : NotificationListenerService() {
     override fun onDestroy() {
         connected = false
         instance = null
+        main.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 
@@ -60,27 +66,82 @@ class NotifyListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        sbn?.let { repeats.forget(it.key) }
+        sbn?.let { seen.forget(it.key) }
     }
 
     private fun check(sbn: StatusBarNotification) {
-        val store = SleepStore.of(this)
-        if (!store.appConsent) return
-        val alarms = store.alarms().filter { it.isApp && it.enabled && it.appPackage == sbn.packageName }
-        if (alarms.isEmpty() || sbn.packageName == packageName) return
-        // The same app in a work profile is a different app to the user.
-        if (sbn.user != Process.myUserHandle()) return
+        if (alarmsFor(sbn).isEmpty()) return
+        if (!isSummary(sbn)) return compare(sbn)
+        // "5 messages from 2 chats": the messages usually come as their own,
+        // right before or after it. Some apps post nothing but this.
+        hold(SUMMARY_WAIT_MS + 3_000L)
+        main.postDelayed({
+            runCatching { if (isAlone(sbn)) compare(sbn) }
+        }, SUMMARY_WAIT_MS)
+    }
 
+    /** Alarms waiting for the app that posted [sbn]; only its name is read. */
+    private fun alarmsFor(sbn: StatusBarNotification): List<WakeAlarm> {
+        val store = SleepStore.of(this)
+        if (!store.appConsent || sbn.packageName == packageName) return emptyList()
+        // The same app in a work profile is a different app to the user.
+        if (sbn.user != Process.myUserHandle()) return emptyList()
+        return store.alarms().filter { it.isApp && it.enabled && it.appPackage == sbn.packageName }
+    }
+
+    /** What is already showing is not news, also when it is refreshed later. */
+    fun noteShowing() {
+        runCatching {
+            for (sbn in activeNotifications.orEmpty()) {
+                if (alarmsFor(sbn).isNotEmpty()) seen.fresh(sbn.key, NotifyReader.parts(sbn.notification))
+            }
+        }
+    }
+
+    private fun isSummary(sbn: StatusBarNotification) =
+        sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+
+    private fun isAlone(summary: StatusBarNotification) = activeNotifications.orEmpty().none {
+        it.groupKey == summary.groupKey && !isSummary(it)
+    }
+
+    /**
+     * For "Try it": how many notifications of the app are showing, and how
+     * many of them [alarm] would ring for. Numbers only, never what they say.
+     */
+    fun tryOut(alarm: WakeAlarm): IntArray {
+        val all = activeNotifications.orEmpty().filter {
+            it.packageName == alarm.appPackage && it.user == Process.myUserHandle() &&
+                (!isSummary(it) || isAlone(it))
+        }
+        val hits = all.count {
+            val n = it.notification
+            alarm.rule.matches(
+                NotifyReader.from(n),
+                NotifyReader.parts(n).joinToString("\n") { p -> p.text },
+                it.isOngoing || NotifyReader.isStatus(n),
+            )
+        }
+        return intArrayOf(all.size, hits)
+    }
+
+    /** The system may doze off again before the alarm rings. */
+    private fun hold(ms: Long) = (getSystemService(Context.POWER_SERVICE) as PowerManager)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GeoAlarm::NotifyListener")
+        .acquire(ms)
+
+    private fun compare(sbn: StatusBarNotification) {
+        val store = SleepStore.of(this)
         val n = sbn.notification
-        // "5 messages from 2 chats": the messages come as their own.
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
-        val title = titleOf(n.extras)
-        val text = textOf(n.extras)
-        if (repeats.isRepeat(sbn.key, title, text, n.`when`)) return
+        val news = seen.fresh(sbn.key, NotifyReader.parts(n))
+        if (news.isEmpty()) return
+        val from = NotifyReader.from(n)
+        val text = news.joinToString("\n")
+        val status = sbn.isOngoing || NotifyReader.isStatus(n)
 
         val now = System.currentTimeMillis()
-        val alarm = alarms
-            .filter { it.rule.activeAt(now) && it.rule.matches(title, text, sbn.isOngoing) }
+        val alarm = alarmsFor(sbn)
+            .filter { it.rule.activeAt(now) && it.rule.matches(from, text, status) }
             // "From Mum" wins over "anything".
             .minByOrNull { if (it.rule.match == NotifyRule.ANY) 1 else 0 }
             ?: return
@@ -88,43 +149,14 @@ class NotifyListener : NotificationListenerService() {
             store.ring?.optJSONObject("alarm")?.optString("id") == alarm.id
         if (busy || !alarm.rule.rested(store.fired(alarm.id), now)) return
 
-        // The system may doze off again before the ring service holds a lock.
-        (getSystemService(Context.POWER_SERVICE) as PowerManager)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GeoAlarm::NotifyListener")
-            .acquire(20_000L)
+        hold(20_000L)
         Log.i(TAG, "App alarm rings")
         WakeController.fireForApp(applicationContext, alarm.id)
     }
 
-    @Suppress("DEPRECATION")
-    private fun titleOf(x: Bundle): String {
-        // In a group chat the title is the group; the sender is in the message.
-        val last = x.getParcelableArray(Notification.EXTRA_MESSAGES)?.lastOrNull() as? Bundle
-        return join(
-            x.getCharSequence(Notification.EXTRA_TITLE),
-            x.getCharSequence(Notification.EXTRA_TITLE_BIG),
-            x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
-            last?.getCharSequence("sender"),
-        )
-    }
-
-    private fun textOf(x: Bundle): String {
-        val text = join(
-            x.getCharSequence(Notification.EXTRA_TEXT),
-            x.getCharSequence(Notification.EXTRA_BIG_TEXT),
-            x.getCharSequence(Notification.EXTRA_SUB_TEXT),
-        )
-        return text.ifEmpty {
-            join(*(x.getCharSequenceArray(Notification.EXTRA_TEXT_LINES) ?: emptyArray()))
-        }
-    }
-
-    private fun join(vararg parts: CharSequence?): String =
-        parts.filterNotNull().map { it.toString() }.distinct().joinToString("\n").take(MAX_CHARS)
-
     companion object {
         private const val TAG = "GeoAlarmNotify"
-        private const val MAX_CHARS = 8000
+        private const val SUMMARY_WAIT_MS = 1_500L
 
         @Volatile
         internal var instance: NotifyListener? = null
@@ -132,6 +164,86 @@ class NotifyListener : NotificationListenerService() {
         @Volatile
         internal var connected = false
     }
+}
+
+/**
+ * Gathers what a notification says from the many places apps put it. Only
+ * ever called for apps the user picked.
+ */
+object NotifyReader {
+    private const val MAX_CHARS = 8000
+
+    /** Bars, players and "running" notices: a state, not a message. */
+    fun isStatus(n: Notification): Boolean = n.category in setOf(
+        Notification.CATEGORY_PROGRESS,
+        Notification.CATEGORY_SERVICE,
+        Notification.CATEGORY_TRANSPORT,
+    )
+
+    /** Who or what it is from. */
+    @Suppress("DEPRECATION")
+    fun from(n: Notification): String {
+        val x = n.extras
+        // In a group chat the title is the group; the sender is in the message.
+        val last = messages(x).lastOrNull()
+        val sender = last?.getCharSequence("sender")
+            ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                (last?.getParcelable("sender_person") as? Person)?.name
+            } else null
+        return join(
+            x.getCharSequence(Notification.EXTRA_TITLE),
+            x.getCharSequence(Notification.EXTRA_TITLE_BIG),
+            x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
+            sender,
+            address(x),
+        )
+    }
+
+    /** The mail address of a single sender, as mail apps attach it. */
+    @Suppress("DEPRECATION")
+    private fun address(x: Bundle): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+        val people = x.getParcelableArrayList<Person>(Notification.EXTRA_PEOPLE_LIST)
+        return people?.singleOrNull()?.uri?.takeIf { it.startsWith("mailto:") }
+            ?.removePrefix("mailto:")
+    }
+
+    /** Everything it says, piece by piece. */
+    @Suppress("DEPRECATION")
+    fun parts(n: Notification): List<NotifyPart> {
+        val x = n.extras
+        val at = n.`when`
+        val parts = mutableListOf<NotifyPart>()
+        fun add(text: CharSequence?, stamp: Long = at) {
+            if (!text.isNullOrBlank()) parts += NotifyPart(text.toString().take(MAX_CHARS), stamp)
+        }
+        for (m in messages(x)) add(m.getCharSequence("text"), m.getLong("time"))
+        add(x.getCharSequence(Notification.EXTRA_TITLE))
+        add(x.getCharSequence(Notification.EXTRA_TEXT))
+        add(x.getCharSequence(Notification.EXTRA_BIG_TEXT))
+        // Lists of the latest messages: the old ones come along every time.
+        x.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { add(it, 0) }
+        add(x.getCharSequence(Notification.EXTRA_SUB_TEXT), 0)
+        add(x.getCharSequence(Notification.EXTRA_SUMMARY_TEXT), 0)
+        add(x.getCharSequence(Notification.EXTRA_INFO_TEXT), 0)
+        // For apps that draw their own notification, often the only text.
+        add(n.tickerText)
+        // Longer versions meant for watches.
+        runCatching {
+            for (page in Notification.WearableExtender(n).pages) {
+                add(page.extras.getCharSequence(Notification.EXTRA_TEXT), 0)
+                add(page.extras.getCharSequence(Notification.EXTRA_BIG_TEXT), 0)
+            }
+        }
+        return parts
+    }
+
+    @Suppress("DEPRECATION")
+    private fun messages(x: Bundle): List<Bundle> =
+        x.getParcelableArray(Notification.EXTRA_MESSAGES)?.filterIsInstance<Bundle>().orEmpty()
+
+    private fun join(vararg parts: CharSequence?): String =
+        parts.filterNotNull().map { it.toString() }.distinct().joinToString("\n").take(MAX_CHARS)
 }
 
 /** Android's "Notification access", and when the app makes use of it. */
@@ -158,7 +270,35 @@ object NotifyAccess {
     }.getOrDefault(false)
 
     fun wanted(store: SleepStore): Boolean =
-        store.appConsent && store.alarms().any { it.isApp && it.enabled }
+        store.appConsent && (trying || store.alarms().any { it.isApp && it.enabled })
+
+    /** "Try it" was tapped: stay connected for a moment. */
+    @Volatile
+    private var trying = false
+
+    /**
+     * Compares [alarm] with what its app is showing right now; see
+     * [NotifyListener.tryOut]. Null if Android did not connect in time.
+     */
+    fun tryOut(context: Context, alarm: WakeAlarm, answer: (IntArray?) -> Unit) {
+        if (!SleepStore.of(context).appConsent || !granted(context)) return answer(null)
+        val main = Handler(Looper.getMainLooper())
+        val until = System.currentTimeMillis() + 4_000
+        trying = true
+        refresh(context)
+        fun look() {
+            val live = NotifyListener.instance?.takeIf { NotifyListener.connected }
+            if (live == null && System.currentTimeMillis() < until) {
+                main.postDelayed(::look, 150)
+                return
+            }
+            val found = live?.let { runCatching { it.tryOut(alarm) }.getOrNull() }
+            trying = false
+            refresh(context)
+            answer(found)
+        }
+        look()
+    }
 
     /**
      * Connects when an app alarm is on, disconnects when none is. Also repairs

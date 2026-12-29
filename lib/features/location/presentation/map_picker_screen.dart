@@ -14,6 +14,7 @@ import '../../../core/ui/elements.dart';
 import '../../../core/utils/distance_utils.dart';
 import '../../../core/utils/result.dart';
 import '../../../providers/app_providers.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/location_providers.dart';
 import '../data/place_search_service.dart';
 import '../domain/geo_point.dart';
@@ -452,10 +453,11 @@ class _MapPickerScreenState extends ConsumerState<MapPickerScreen> {
                             decoration: InputDecoration(
                               filled: false,
                               isCollapsed: true,
+                              contentPadding: EdgeInsets.zero,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
-                              hintText: 'Search a place or paste coordinates',
+                              hintText: 'Place or coordinates',
                               hintStyle: s.sans(
                                 15,
                                 weight: FontWeight.w400,
@@ -505,6 +507,8 @@ class _MapPickerScreenState extends ConsumerState<MapPickerScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(width: 10),
+                const SettingsButton(size: 52),
               ],
             ),
           ),

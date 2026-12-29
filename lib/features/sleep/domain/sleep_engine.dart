@@ -58,4 +58,8 @@ abstract interface class SleepEngine {
   /// Apps in the launcher, only after consent; and one's icon as PNG.
   Future<List<InstalledApp>> installedApps();
   Future<Uint8List?> appIcon(String package);
+
+  /// Of the notifications the app of [alarm] is showing right now: how many
+  /// there are and how many would ring. Null if Android did not answer.
+  Future<(int, int)?> tryAppAlarm(WakeAlarm alarm);
 }

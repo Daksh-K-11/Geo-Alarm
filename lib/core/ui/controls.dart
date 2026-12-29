@@ -39,6 +39,8 @@ class _PressScaleState extends State<PressScale> {
   Widget build(BuildContext context) {
     final bool enabled = widget.onTap != null || widget.onLongPress != null;
     return Semantics(
+      // Its own element for screen readers, not merged with the text beside it.
+      container: enabled,
       button: enabled,
       label: widget.semanticLabel,
       enabled: enabled,
@@ -500,6 +502,98 @@ class SwitchRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             PillSwitch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One of a few choices that need a sentence each. [child] shows below it.
+class ChoiceCard extends StatelessWidget {
+  const ChoiceCard({
+    required this.icon,
+    required this.title,
+    required this.about,
+    required this.selected,
+    required this.onTap,
+    this.child,
+    super.key,
+  });
+  final IconData icon;
+  final String title;
+  final String about;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final Survey s = Survey.of(context);
+    return AnimatedContainer(
+      duration: Survey.medium,
+      decoration: BoxDecoration(
+        color: selected ? s.surface : s.ground,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: selected ? s.ink : s.hairline,
+          width: selected ? 1.6 : 1,
+        ),
+      ),
+      child: AnimatedSize(
+        duration: Survey.medium,
+        curve: Survey.settle,
+        alignment: Alignment.topCenter,
+        child: Column(
+          children: <Widget>[
+            Semantics(
+              selected: selected,
+              inMutuallyExclusiveGroup: true,
+              child: PressScale(
+                onTap: onTap,
+                semanticLabel: '$title. $about',
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(icon, color: selected ? s.signal : s.inkMuted),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              title,
+                              style: s.sans(16, weight: FontWeight.w600),
+                            ),
+                            Text(
+                              about,
+                              style: s.sans(
+                                13,
+                                weight: FontWeight.w400,
+                                color: s.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Icon(
+                        selected
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: selected ? s.signal : s.inkFaint,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (child != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: child,
+              ),
           ],
         ),
       ),

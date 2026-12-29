@@ -86,7 +86,7 @@ class RingtoneSelector extends StatelessWidget {
         for (final MapEntry<String, String> tone in BundledTones.all.entries)
           _ToneRow(
             title: tone.key,
-            caption: 'Built in',
+            caption: BundledTones.about[tone.key]!,
             selected: choice.source == RingtoneSource.bundled &&
                 choice.path == tone.value,
             playing: isPreviewing,
@@ -197,8 +197,12 @@ class _ToneRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      caption.toUpperCase(),
-                      style: s.mono(9.5, color: s.inkFaint),
+                      caption,
+                      style: s.sans(
+                        13,
+                        weight: FontWeight.w400,
+                        color: s.inkMuted,
+                      ),
                     ),
                   ],
                 ),

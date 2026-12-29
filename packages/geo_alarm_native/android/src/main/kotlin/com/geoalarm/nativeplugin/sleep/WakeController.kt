@@ -20,6 +20,7 @@ object WakeController {
     private const val CHECK_ANSWER_MS = 3 * 60 * 1000L
     private const val MAX_CHECK_ROUNDS = 3
     private const val NEXT_IN_QUEUE_MS = 1500L
+    private const val EARLY_MS = 30_000L
 
     /** The alarm [id] is due (or fired early) for its [occurrence]. */
     fun fire(context: Context, id: String, occurrence: Long) {
@@ -28,7 +29,13 @@ object WakeController {
         if (alarm == null || !alarm.enabled) return
         if (occurrence <= store.handled(id) || occurrence <= alarm.skipUntil) return
         markDone(context, alarm, occurrence)
-        startRing(context, alarm, snoozes = 0, checkRound = 0)
+        val early = System.currentTimeMillis() < occurrence - EARLY_MS
+        if (!early && SleepTrackService.staysSilent(alarm, occurrence)) {
+            Log.i(TAG, "No light sleep in the window; staying silent as asked")
+            WakeNotifications.showSleptThrough(context, alarm, occurrence)
+        } else {
+            startRing(context, alarm, snoozes = 0, checkRound = 0)
+        }
         WakeScheduler.sync(context)
     }
 

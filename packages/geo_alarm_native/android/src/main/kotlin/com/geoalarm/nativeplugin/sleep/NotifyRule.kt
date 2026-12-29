@@ -1,8 +1,6 @@
 package com.geoalarm.nativeplugin.sleep
 
-import java.text.Normalizer
 import java.util.Calendar
-import java.util.Locale
 import java.util.TimeZone
 
 /**
@@ -15,6 +13,8 @@ class NotifyRule(
     val words: List<String> = emptyList(),
     /** Stays silent if one of these is anywhere in the notification. */
     val except: List<String> = emptyList(),
+    /** Stays silent if it is from one of these, whatever it says. */
+    val exceptFrom: List<String> = emptyList(),
     /** ISO weekdays, 1 = Monday. Empty = every day. */
     val days: Set<Int> = emptySet(),
     /** Minutes of the day; both or neither. May run past midnight. */
@@ -28,13 +28,14 @@ class NotifyRule(
      * so they only count when the user asked for their words.
      */
     fun matches(title: String, text: String, ongoing: Boolean = false): Boolean {
-        val head = plain(title)
-        val all = plain("$title\n$text")
-        if (except.any { it.isIn(all) }) return false
+        val all = NotifyText("$title\n$text")
+        if (except.any(all::hasPhrase)) return false
+        val head = NotifyText(title)
+        if (exceptFrom.any(head::hasName)) return false
         return when (match) {
             ANY -> !ongoing
-            TITLE -> words.any { it.isIn(head) }
-            WORDS -> words.any { it.isIn(all) }
+            TITLE -> words.any(head::has)
+            WORDS -> words.any(all::has)
             else -> false
         }
     }
@@ -63,45 +64,9 @@ class NotifyRule(
         // A clock set back must not silence it for hours.
         lastRang > now || now - lastRang >= gapMinutes * 60_000L
 
-    private fun String.isIn(haystack: String): Boolean {
-        val needle = plain(this)
-        return needle.isNotEmpty() && needle in haystack
-    }
-
     companion object {
         const val ANY = "any"
         const val TITLE = "title"
         const val WORDS = "words"
-
-        private val accents = Regex("[\\u0300-\\u036f]")
-        private val spaces = Regex("\\s+")
-
-        /** Case, accents, letter variants and line breaks do not matter. */
-        fun plain(s: String): String =
-            Normalizer.normalize(s, Normalizer.Form.NFKD)
-                .replace(accents, "")
-                .lowercase(Locale.ROOT)
-                .replace(spaces, " ")
-                .trim()
-    }
-}
-
-/**
- * Apps post the same notification again and again (to refresh it, or because
- * it was read elsewhere). Remembers a hash of the latest, in memory only.
- */
-class RepeatGuard(private val limit: Int = 200) {
-    private val seen = object : LinkedHashMap<String, Int>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Int>) =
-            size > limit
-    }
-
-    fun isRepeat(key: String, title: String, text: String, at: Long): Boolean {
-        val print = listOf(title, text, at).hashCode()
-        return seen.put(key, print) == print
-    }
-
-    fun forget(key: String) {
-        seen.remove(key)
     }
 }

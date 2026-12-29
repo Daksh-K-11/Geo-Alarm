@@ -189,7 +189,8 @@ class SleepTrackService : Service() {
     /** Inside an alarm's smart window, rings at the first sign of stirring. */
     private fun smartWake() {
         val store = SleepStore.of(this)
-        if (store.ring != null || !detector.isLightNow()) return
+        if (store.ring != null) return
+        val light = detector.isLightNow()
         val now = System.currentTimeMillis()
         for (alarm in store.alarms()) {
             if (alarm.smartMinutes <= 0) continue
@@ -197,11 +198,20 @@ class SleepTrackService : Service() {
             if (now < at - alarm.smartMinutes * 60_000L || at - now < 45_000L) continue
             // The window must not open on someone who has just gone to bed.
             if (now - startedAt < MIN_SLEEP_BEFORE_SMART_MS) continue
+            if (!light) {
+                watched.merge("${alarm.id}@$at", 1, Int::plus)
+                continue
+            }
+            // Found: whatever delays the ring now, it must not be silenced.
+            watched.remove("${alarm.id}@$at")
             Log.i(TAG, "Light sleep in the smart window; ringing early")
             WakeScheduler.fireEarly(this, alarm.id, at)
             return
         }
     }
+
+    /** Epochs without light sleep, per alarm and the time it is set for. */
+    private val watched = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     private fun onSound(event: SoundClassifier.Event, clip: String?) {
         append(
@@ -264,6 +274,15 @@ class SleepTrackService : Service() {
         @Volatile
         private var asleep = false
         private val activity = ArrayDeque<Double>()
+
+        /** "Only in light sleep", and there was none: see [SmartWake]. */
+        fun staysSilent(alarm: WakeAlarm, occurrence: Long): Boolean {
+            val live = instance ?: return false
+            return alarm.smartOnly && SmartWake.staysSilent(
+                live.watched["${alarm.id}@$occurrence"] ?: 0,
+                alarm.smartMinutes, live.detector.seesMovement,
+            )
+        }
 
         /** Starts a night. Call with the app on screen (microphone rules). */
         fun start(context: Context, sound: Boolean) {

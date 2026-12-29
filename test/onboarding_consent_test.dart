@@ -63,7 +63,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(seconds: 1));
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < 5; i++) {
         await tester.tap(find.text('Next'));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));

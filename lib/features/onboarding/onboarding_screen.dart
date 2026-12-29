@@ -11,15 +11,20 @@ import '../../core/theme/survey.dart';
 import '../../core/ui/contour_backdrop.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/elements.dart';
+import '../../core/ui/info.dart';
 import '../../providers/app_providers.dart';
 import '../settings/application/settings_controller.dart';
+import '../sleep/presentation/widgets/explanations.dart';
 import 'onboarding_art.dart';
 
 class _PageData {
-  const _PageData(this.scene, this.title, this.body);
+  const _PageData(this.scene, this.title, this.body, {this.info});
   final OnboardingScene scene;
   final String title;
   final String body;
+
+  /// The small print, behind an "i".
+  final Info? info;
 }
 
 const List<_PageData> _pages = <_PageData>[
@@ -41,10 +46,17 @@ const List<_PageData> _pages = <_PageData>[
     'Pick a place on the map and the alarm rings when you get there.',
   ),
   _PageData(
+    OnboardingScene.notified,
+    'Let an app\nring it.',
+    'Pick an app and what its notification must say, and that rings your '
+        'alarm. Optional, and off until you allow it.',
+    info: appAlarmInfo,
+  ),
+  _PageData(
     OnboardingScene.onDevice,
     'What is yours\nstays here.',
-    'No account, no ads. Alarms, nights, sounds and location stay on your '
-        'phone. Only the map and place search go online.',
+    'No account, no ads. Alarms, nights, sounds, notifications and '
+        'location stay on your phone. Only the map and place search go online.',
   ),
   _PageData(
     OnboardingScene.ready,
@@ -307,6 +319,8 @@ class _Words extends StatelessWidget {
             height: 1.45,
           ),
         ),
+        if (data.info case final Info info)
+          InfoLink('Strictly by notification: how it works', info),
         if (showLegal) ...<Widget>[
           const SizedBox(height: 14),
           const _LegalLine(),

@@ -278,7 +278,7 @@ Future<void> _shoot(
             fullScreenIntent: true,
           ),
         ),
-        appVersionProvider.overrideWith((Ref ref) async => '1.0.0'),
+        appVersionProvider.overrideWith((Ref ref) async => '1.1.0'),
       ],
       child: RepaintBoundary(
         key: key,

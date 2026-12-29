@@ -139,6 +139,13 @@ class FakeSleepEngine implements SleepEngine {
   Map<String, Uint8List> icons = <String, Uint8List>{};
   @override
   Future<List<InstalledApp>> installedApps() async => apps;
+  (int, int)? showing = (3, 1);
+  @override
+  Future<(int, int)?> tryAppAlarm(WakeAlarm alarm) async {
+    await _call('try');
+    return showing;
+  }
+
   @override
   Future<Uint8List?> appIcon(String package) async => icons[package];
 }

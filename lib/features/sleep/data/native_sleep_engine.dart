@@ -187,6 +187,15 @@ class NativeSleepEngine implements SleepEngine {
   }
 
   @override
+  Future<(int, int)?> tryAppAlarm(WakeAlarm alarm) async {
+    final List<int>? found = await _methods.invokeMethod<List<int>>(
+      'tryAppAlarm',
+      <String, dynamic>{'alarm': jsonEncode(alarm.toJson())},
+    );
+    return found == null ? null : (found[0], found[1]);
+  }
+
+  @override
   Future<Uint8List?> appIcon(String package) =>
       _methods.invokeMethod<Uint8List>(
           'appIcon', <String, dynamic>{'package': package});

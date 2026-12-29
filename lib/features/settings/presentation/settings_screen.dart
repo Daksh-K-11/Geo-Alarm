@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geo_alarm_native/geo_alarm_native.dart';
 import 'package:go_router/go_router.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/router/app_router.dart';
@@ -11,7 +10,6 @@ import '../../../core/ui/controls.dart';
 import '../../../core/ui/elements.dart';
 import '../../../core/ui/instruments.dart';
 import '../../../providers/app_providers.dart';
-import '../../../services/permission_service.dart';
 import '../../about/legal.dart';
 import '../../about/legal_screen.dart';
 import '../../alarms/application/alarm_controller.dart';
@@ -19,6 +17,7 @@ import '../../sleep/application/sleep_controller.dart';
 import '../../sleep/domain/app_trigger.dart';
 import '../../sleep/domain/sleep_night.dart';
 import '../../sleep/domain/sleep_state.dart';
+import '../application/readiness.dart';
 import '../application/settings_controller.dart';
 import '../domain/app_settings.dart';
 import 'data_panel.dart';
@@ -40,8 +39,10 @@ class SettingsScreen extends ConsumerWidget {
             const SleepSettings();
     final AppAccess apps =
         ref.watch(sleepSnapshotProvider).value?.appAccess ?? const AppAccess();
-    final PermissionStatusSnapshot? allowed =
-        ref.watch(permissionStatusProvider).value;
+    final Readiness ready = ref.watch(readinessProvider);
+    final List<Need> urgent = ready.urgent;
+    final bool placeAlert = ready.used.contains(Feature.place) &&
+        ready.missingFor(Feature.place).isNotEmpty;
     final double side = readableSide(context);
 
     // One choice for every alarm: places keep theirs in the database, the
@@ -64,7 +65,20 @@ class SettingsScreen extends ConsumerWidget {
                 sliver: SliverList.list(
                   children: <Widget>[
                     Text('Settings', style: s.display(52)),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 22),
+                    _PartCard(
+                      icon: urgent.isEmpty
+                          ? Icons.verified_user_outlined
+                          : Icons.gpp_maybe_outlined,
+                      title: 'Permissions',
+                      about: urgent.isEmpty
+                          ? 'All set. See what each one is for'
+                          : 'Missing: '
+                              '${urgent.map((Need n) => n.label).join(', ')}',
+                      alert: urgent.isNotEmpty,
+                      onTap: () => context.push(AppRoutes.permissions),
+                    ),
+                    const SizedBox(height: 32),
                     const SectionLabel('For one kind'),
                     const SizedBox(height: 14),
                     _PartCard(
@@ -78,10 +92,10 @@ class SettingsScreen extends ConsumerWidget {
                     _PartCard(
                       icon: Icons.place_outlined,
                       title: 'Place alarms',
-                      about: allowed == null || allowed.locationAlways
-                          ? 'Location, silent mode, place search'
-                          : 'Location needs your attention',
-                      alert: allowed != null && !allowed.locationAlways,
+                      about: placeAlert
+                          ? 'Location needs your attention'
+                          : 'Location, silent mode, place search',
+                      alert: placeAlert,
                       onTap: () => context.push(AppRoutes.placeSettings),
                     ),
                     const SizedBox(height: 10),
@@ -97,8 +111,6 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 38),
                     const SectionLabel('For every alarm'),
-                    const SizedBox(height: 14),
-                    const _AlarmChecks(),
                     const SettingHeading(
                       'Ring for',
                       'Wake alarms, alarms and places. Unanswered, a timed '
@@ -116,8 +128,6 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
                     const TestAlarmButton(),
-                    const SizedBox(height: 14),
-                    const _Reliability(),
                     const SizedBox(height: 38),
                     const SectionLabel('Appearance'),
                     const SizedBox(height: 14),
@@ -187,6 +197,7 @@ class _PartCard extends StatelessWidget {
       semanticLabel: '$title. $about',
       child: Panel(
         padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+        borderColor: alert ? s.signal.withValues(alpha: 0.5) : null,
         child: ExcludeSemantics(
           child: Row(
             children: <Widget>[
@@ -213,104 +224,6 @@ class _PartCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// What every alarm needs; location is on the Place alarms screen.
-class _AlarmChecks extends ConsumerWidget {
-  const _AlarmChecks();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final PermissionStatusSnapshot? p =
-        ref.watch(permissionStatusProvider).value;
-    final SleepSnapshot? snap = ref.watch(sleepSnapshotProvider).value;
-    final PermissionService service = ref.read(permissionServiceProvider);
-    Future<void> fix(Future<void> Function() action) async {
-      await action();
-      ref
-        ..invalidate(permissionStatusProvider)
-        ..invalidate(sleepSnapshotProvider);
-    }
-
-    if (p == null) return const Panel(child: SizedBox(height: 120));
-    return CheckList(
-      checks: <Check>[
-        Check(
-          'Notifications',
-          'To show and stop the alarm',
-          p.notifications,
-          () => fix(() => service.fixPermission(Permission.notification)),
-        ),
-        Check(
-          'Full-screen alarms',
-          'Over the lock screen',
-          p.fullScreenIntent,
-          () => fix(service.requestFullScreenIntentPermission),
-        ),
-        Check(
-          'Exact timing',
-          'To ring at the very minute',
-          snap?.exact ?? true,
-          () => fix(() => service.fixPermission(Permission.scheduleExactAlarm)),
-        ),
-      ],
-    );
-  }
-}
-
-class _Reliability extends ConsumerWidget {
-  const _Reliability();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final Survey s = Survey.of(context);
-    final PermissionService permissions = ref.read(permissionServiceProvider);
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text('Some phones stop background apps.', style: s.display(26)),
-          const SizedBox(height: 10),
-          Text(
-            'Xiaomi, Oppo, Vivo, Samsung, Huawei and others can close apps to '
-            'save battery. That can stop place alarms and sleep tracking, and '
-            'on some phones any alarm. Allow autostart, set battery use to '
-            '"No restrictions", and lock ${AppConstants.appName} in recent '
-            'apps. "Force stop" switches every alarm off until you open the '
-            'app again.',
-            style: s.sans(
-              14,
-              weight: FontWeight.w400,
-              color: s.inkMuted,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: SignalButton(
-                  label: 'Autostart',
-                  tone: SignalButtonTone.ghost,
-                  height: 50,
-                  onPressed: permissions.openOemAutoStartSettings,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SignalButton(
-                  label: 'App info',
-                  tone: SignalButtonTone.ghost,
-                  height: 50,
-                  onPressed: permissions.openSystemSettings,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -423,7 +336,7 @@ class _AboutPanel extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Alarms, reminders, sleep tracking and alarms for places. Maps '
+            'Alarms, reminders, sleep tracking, and alarms for places and apps. Maps '
             'and place search by Google.',
             style: s.sans(
               13.5,

@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/survey.dart';
 import '../../../core/ui/controls.dart';
 import '../../../core/ui/elements.dart';
-import '../../../providers/app_providers.dart';
-import '../../../services/permission_service.dart';
-import '../../location/presentation/location_disclosure.dart';
+import '../application/readiness.dart';
 import '../application/settings_controller.dart';
 import '../domain/app_settings.dart';
-import 'settings_widgets.dart';
+import 'permissions_screen.dart';
 
 /// What only alarms for places need: location, and how they ring.
 class PlaceSettingsScreen extends ConsumerWidget {
@@ -49,7 +46,12 @@ class PlaceSettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 26),
                     const SectionLabel('Ready to watch'),
                     const SizedBox(height: 14),
-                    const _PlaceChecks(),
+                    const NeedList(<Need>[
+                      Need.gps,
+                      Need.location,
+                      Need.background,
+                      Need.battery,
+                    ]),
                     const SizedBox(height: 34),
                     const SectionLabel('When you arrive'),
                     const SizedBox(height: 6),
@@ -92,75 +94,5 @@ class PlaceSettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-}
-
-class _PlaceChecks extends ConsumerWidget {
-  const _PlaceChecks();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final PermissionService service = ref.read(permissionServiceProvider);
-    Future<void> fix(Future<void> Function() action) async {
-      await action();
-      ref.invalidate(permissionStatusProvider);
-    }
-
-    // Google Play: the explanation always comes before the system prompt.
-    Future<void> askLocation(
-      Permission permission, {
-      bool background = false,
-    }) async {
-      if (!await ensureLocationDisclosure(
-        context,
-        ref,
-        background: background,
-      )) {
-        return;
-      }
-      await service.fixPermission(permission);
-    }
-
-    return ref.watch(permissionStatusProvider).when(
-          loading: () => const Panel(child: SizedBox(height: 120)),
-          error: (Object e, _) =>
-              Panel(child: Text('Could not read permissions: $e')),
-          data: (PermissionStatusSnapshot p) => CheckList(
-            checks: <Check>[
-              Check(
-                'Location services',
-                'GPS must be on',
-                p.locationServiceEnabled,
-                // Google's in-place switch; system settings only as fallback.
-                () => fix(() async {
-                  await service.enableLocationService();
-                }),
-              ),
-              Check(
-                'Location access',
-                'While using the app',
-                p.locationWhenInUse,
-                () => fix(() => askLocation(Permission.locationWhenInUse)),
-              ),
-              Check(
-                'Background location',
-                '"Allow all the time"',
-                p.locationAlways,
-                () => fix(
-                  () => askLocation(
-                    Permission.locationAlways,
-                    background: true,
-                  ),
-                ),
-              ),
-              Check(
-                'Battery exemption',
-                'So the watcher is not closed',
-                p.ignoringBatteryOptimizations,
-                () => fix(service.requestIgnoreBatteryOptimizations),
-              ),
-            ],
-          ),
-        );
   }
 }

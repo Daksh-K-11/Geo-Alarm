@@ -8,7 +8,7 @@ import '../../core/theme/survey.dart';
 /// Looping illustrations for the introduction. Each is a painter over a
 /// 0..1 loop phase [t]; [OnboardingArt] drives it (and freezes it on a
 /// pleasing frame when the system asks for reduced motion).
-enum OnboardingScene { wake, remind, arrive, onDevice, ready }
+enum OnboardingScene { wake, remind, arrive, notified, onDevice, ready }
 
 class OnboardingArt extends StatefulWidget {
   const OnboardingArt({required this.scene, super.key});
@@ -57,6 +57,7 @@ class _OnboardingArtState extends State<OnboardingArt>
               OnboardingScene.wake => _WakePainter(_loop.value, s),
               OnboardingScene.remind => _RemindPainter(_loop.value, s),
               OnboardingScene.arrive => _ArrivePainter(_loop.value, s),
+              OnboardingScene.notified => _NotifiedPainter(_loop.value, s),
               OnboardingScene.onDevice => _OnDevicePainter(_loop.value, s),
               OnboardingScene.ready => _ReadyPainter(_loop.value, s),
             },
@@ -389,7 +390,131 @@ class _ArrivePainter extends CustomPainter {
   bool shouldRepaint(_ArrivePainter old) => old.t != t || old.s != s;
 }
 
-/// 4. Location pings inside the phone; a dashed boundary keeps it there and
+/// 4. Another app's notification drops in; the words that count light up, and
+///    the alarm below rings.
+class _NotifiedPainter extends CustomPainter {
+  _NotifiedPainter(this.t, this.s);
+  final double t;
+  final Survey s;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final double u = size.shortestSide;
+    final Offset o = size.center(Offset.zero);
+    _contours(c, size, s, drift: t * 0.5);
+    final double drop = _ease(t / 0.28);
+    final double found = _ease((t - 0.32) / 0.12);
+    final double run = _ease((t - 0.44) / 0.14);
+    final bool rings = t > 0.58;
+
+    // The bell of an alarm clock, below.
+    final Offset clock = o + Offset(0, u * 0.21);
+    final double r = u * 0.135;
+    if (rings) _pulses(c, clock, r * 1.15, (t - 0.58) / 0.42, s.signal);
+    final double shake =
+        rings ? math.sin(t * 90) * 0.07 * _window(t, 0.58, 1) : 0;
+    c.save();
+    c.translate(clock.dx, clock.dy);
+    c.rotate(shake);
+    for (final double side in <double>[-1, 1]) {
+      c.drawArc(
+        Rect.fromCircle(
+          center: Offset(side * r * 0.72, -r * 0.86),
+          radius: r * 0.36,
+        ),
+        side > 0 ? -math.pi * 0.80 : -math.pi * 1.20,
+        math.pi,
+        true,
+        _fill(rings ? s.signal : s.ink),
+      );
+      c.drawLine(
+        Offset(side * r * 0.62, r * 0.78),
+        Offset(side * r * 0.86, r * 1.12),
+        _stroke(s.ink, u * 0.02),
+      );
+    }
+    c.drawCircle(Offset.zero, r, _fill(rings ? s.signal : s.surface));
+    c.drawCircle(Offset.zero, r, _stroke(s.ink, u * 0.018));
+    final Color hands = rings ? s.onSignal : s.ink;
+    c.drawLine(Offset.zero, Offset(0, -r * 0.62), _stroke(hands, u * 0.016));
+    c.drawLine(
+      Offset.zero,
+      Offset(r * 0.42, r * 0.18),
+      _stroke(hands, u * 0.016),
+    );
+    c.restore();
+
+    // From the message to the clock.
+    final double top = o.dy - u * 0.075;
+    final double end = clock.dy - r * 1.42;
+    for (double y = top; y < top + (end - top) * run; y += u * 0.032) {
+      c.drawLine(
+        Offset(o.dx, y),
+        Offset(o.dx, y + u * 0.012),
+        _stroke(s.signal, u * 0.012),
+      );
+    }
+
+    // The notification.
+    final RRect card = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: o + Offset(0, -u * 0.20 - u * 0.16 * (1 - drop)),
+        width: u * 0.68,
+        height: u * 0.21,
+      ),
+      Radius.circular(u * 0.05),
+    );
+    final double seen = drop.clamp(0.0, 1.0);
+    c.drawRRect(card, _fill(s.surface.withValues(alpha: seen)));
+    c.drawRRect(card, _stroke(s.ink.withValues(alpha: seen), u * 0.014));
+    final Rect icon = Rect.fromLTWH(
+      card.left + u * 0.035,
+      card.center.dy - u * 0.055,
+      u * 0.11,
+      u * 0.11,
+    );
+    c.drawRRect(
+      RRect.fromRectAndRadius(icon, Radius.circular(u * 0.03)),
+      _fill(s.ink.withValues(alpha: seen)),
+    );
+    // A speech bubble on the icon.
+    final Offset b = icon.center;
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: b - Offset(0, u * 0.006),
+          width: u * 0.058,
+          height: u * 0.042,
+        ),
+        Radius.circular(u * 0.012),
+      ),
+      _fill(s.ground.withValues(alpha: seen)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(b.dx - u * 0.016, b.dy + u * 0.010)
+        ..lineTo(b.dx - u * 0.016, b.dy + u * 0.030)
+        ..lineTo(b.dx + u * 0.006, b.dy + u * 0.010)
+        ..close(),
+      _fill(s.ground.withValues(alpha: seen)),
+    );
+    final double x = icon.right + u * 0.04;
+    void words(double y, double from, double w, Color color) => c.drawLine(
+          Offset(x + u * from, card.center.dy + u * y),
+          Offset(x + u * (from + w), card.center.dy + u * y),
+          _stroke(color.withValues(alpha: color.a * seen), u * 0.02),
+        );
+    words(-0.045, 0, 0.20, s.ink);
+    words(0.002, 0, 0.13, s.inkFaint);
+    words(0.002, 0.18, 0.21, Color.lerp(s.inkFaint, s.signal, found)!);
+    words(0.047, 0, 0.30, s.inkFaint);
+  }
+
+  @override
+  bool shouldRepaint(_NotifiedPainter old) => old.t != t || old.s != s;
+}
+
+/// 5. Location pings inside the phone; a dashed boundary keeps it there and
 ///    the cloud above is crossed out.
 class _OnDevicePainter extends CustomPainter {
   _OnDevicePainter(this.t, this.s);
@@ -490,7 +615,7 @@ class _OnDevicePainter extends CustomPainter {
   bool shouldRepaint(_OnDevicePainter old) => old.t != t || old.s != s;
 }
 
-/// 5. The app's mark playing out: the point crosses into the ring.
+/// 6. The app's mark playing out: the point crosses into the ring.
 class _ReadyPainter extends CustomPainter {
   _ReadyPainter(this.t, this.s);
   final double t;

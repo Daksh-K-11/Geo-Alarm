@@ -154,6 +154,17 @@ object WakeNotifications {
             .build(),
     )
 
+    /** An alarm must never stay silent without a word, not even as asked. */
+    fun showSleptThrough(context: Context, alarm: WakeAlarm, at: Long) = post(
+        context, perAlarm(ID_MISSED, alarm.id),
+        builder(context, CH_INFO)
+            .setContentTitle("Let you sleep at ${time(context, at)}")
+            .setContentText("No light sleep before it, and it is set to ring only then")
+            .setAutoCancel(true)
+            .setContentIntent(openFor(context, alarm))
+            .build(),
+    )
+
     fun showUpcoming(context: Context, alarm: WakeAlarm, at: Long) = post(
         context, ID_UPCOMING,
         builder(context, CH_ONGOING)

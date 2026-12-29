@@ -68,6 +68,18 @@ class SleepDetector(private val epochSeconds: Int = 30) {
     }
 }
 
+/** The choice "only in light sleep". Pure Kotlin, unit tested. */
+object SmartWake {
+    /**
+     * Whether an alarm that may ring only in light sleep stays silent at its
+     * set time. It must have been watched through nearly the whole window and
+     * the phone must have felt movement tonight. Otherwise nobody can say how
+     * the sleep was, and an alarm that cannot judge has to ring.
+     */
+    fun staysSilent(epochsWatched: Int, windowMinutes: Int, seesMovement: Boolean): Boolean =
+        seesMovement && windowMinutes > 0 && epochsWatched >= windowMinutes * 2 * 8 / 10
+}
+
 /**
  * Turns raw accelerometer samples into one activity number per epoch.
  *

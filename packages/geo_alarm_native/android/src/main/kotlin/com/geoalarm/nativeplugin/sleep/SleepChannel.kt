@@ -75,7 +75,10 @@ class SleepChannel(private val context: Context, messenger: BinaryMessenger) :
                     require(alarm.id.isNotEmpty())
                     store.saveAlarm(alarm)
                     // Just changed: the next notification counts.
-                    if (alarm.isApp) store.setFired(alarm.id, 0)
+                    if (alarm.isApp) {
+                        store.setFired(alarm.id, 0)
+                        NotifyListener.instance?.noteShowing()
+                    }
                     if (!alarm.enabled) dropSnooze(store, alarm.id)
                     WakeScheduler.sync(context)
                 }
@@ -128,6 +131,10 @@ class SleepChannel(private val context: Context, messenger: BinaryMessenger) :
                     WakeScheduler.sync(context)
                 }
                 "openAppAccess" -> return result.success(openAppAccess())
+                "tryAppAlarm" -> return NotifyAccess.tryOut(
+                    context,
+                    WakeAlarm(JSONObject(requireNotNull(call.argument<String>("alarm")))),
+                ) { result.success(it) }
                 "installedApps" -> {
                     // Which apps somebody has is personal: not before they agreed.
                     require(store.appConsent)

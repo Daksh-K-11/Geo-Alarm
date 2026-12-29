@@ -382,7 +382,7 @@ will fire late or not at all. The home screen banner nags until this is granted.
 * **App alarms** (`NotifyListener.kt`, a `NotificationListenerService`): off
   until the user agrees in `app_access_screen.dart` and switches on Android's
   notification access. Notifications of apps nobody picked are dropped after a
-  look at the package name; the rest is compared in memory (`NotifyRule.kt`)
+  look at the package name; the rest is compared in memory (`NotifyRule.kt`, `NotifyWords.kt`)
   and never stored, logged or passed to Dart. The listener unbinds itself while
   no app alarm is on. The consent is not in backups, and imported app alarms
   come back switched off. The app list comes from a launcher `<queries>` entry,
@@ -423,6 +423,10 @@ will fire late or not at all. The home screen banner nags until this is granted.
 * **Analysis** is pure Dart (`SleepAnalyzer`, `SleepStats`): awake / light /
   deep from movement on the night's own scale. No REM is claimed. A night
   without movement keeps its times only (`NightQuality.noMovement`).
+* **Only in light sleep** (`smartOnly`): the tracker counts the window's epochs it
+  watched without light sleep. `SmartWake.staysSilent` keeps the alarm silent only
+  if that covers 80 % of the window and the phone felt movement that night; in any
+  doubt it rings. Staying silent always leaves a notification.
 * **Sounds**: `SoundClassifier` labels snore / talk / noise by rhythm and
   spectrum (a heuristic, not a trained model); clips are deleted after
   `clipDays`. `Soundscape` synthesises everything, so there are no audio assets.
@@ -439,8 +443,15 @@ foreground service started from a listener in the background. Then the
 full-screen notification is shown at once and `WakeScheduler.resumeSoon` starts
 the sound from an exact alarm, which is allowed to.
 
-Not counted: group summaries, reposts of the same text, other profiles, and
-ongoing notifications (unless words were asked for). An alarm that is ringing,
+`NotifyReader` collects what a notification says from every field apps use
+(messages, big text, inbox lines, watch pages, ticker). `SeenParts` keeps hashes,
+in memory, so that only what is new in an updated notification is compared.
+Several words match in any order when they stand close together, words in quotes
+only exactly. A mail app hands over about 1,000 characters of a mail at most.
+
+Not counted: summaries of a group whose messages come on their own, reposts,
+other profiles, and ongoing, progress and media notifications (unless words were
+asked for). An alarm that is ringing,
 snoozed or in its quiet time ignores further matches.
 
 ---

@@ -18,7 +18,10 @@ import '../../location/application/location_providers.dart';
 import '../../location/domain/geo_point.dart';
 import '../../location/presentation/location_disclosure.dart';
 import '../../location/presentation/map_picker_screen.dart';
+import '../../settings/application/readiness.dart';
 import '../../settings/application/settings_controller.dart';
+import '../../settings/presentation/permissions_screen.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/alarm_controller.dart';
 import '../domain/alarm.dart';
 import '../domain/alarm_enums.dart' as alarm;
@@ -308,12 +311,22 @@ class _AlarmEditorScreenState extends ConsumerState<AlarmEditorScreen> {
       await ref.read(alarmControllerProvider).save(toSave);
       ref.invalidate(permissionStatusProvider);
 
+      if (!mounted) return;
+      if (toSave.isEnabled &&
+          await guideToPermissions(
+            context,
+            ref,
+            Feature.place,
+            replace: true,
+          )) {
+        return;
+      }
       if (!canMonitor) {
         messenger.showSnackBar(
           const SnackBar(
             content: Text(
               'Saved, but it cannot ring until location access is allowed. '
-              'Open Settings to fix.',
+              'See Settings, Permissions.',
             ),
           ),
         );
@@ -406,14 +419,21 @@ class _AlarmEditorScreenState extends ConsumerState<AlarmEditorScreen> {
                 TopBarSliver(
                   onBack: () => Navigator.of(context).maybePop(),
                   title: _isNew ? 'NEW WAYPOINT' : 'EDIT WAYPOINT',
-                  trailing: _isNew
-                      ? null
-                      : RoundIconButton(
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const SettingsButton(),
+                      if (!_isNew) ...<Widget>[
+                        const SizedBox(width: 8),
+                        RoundIconButton(
                           icon: Icons.more_horiz_rounded,
                           tooltip: 'More',
                           filled: true,
                           onPressed: _saving ? null : _more,
                         ),
+                      ],
+                    ],
+                  ),
                 ),
                 SliverPadding(
                   padding:
@@ -429,6 +449,7 @@ class _AlarmEditorScreenState extends ConsumerState<AlarmEditorScreen> {
                         decoration: InputDecoration(
                           filled: false,
                           isCollapsed: true,
+                          contentPadding: EdgeInsets.zero,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,

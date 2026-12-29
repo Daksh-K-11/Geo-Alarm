@@ -148,7 +148,8 @@ ALARMS FOR APPS
 • Optional. Read on your phone, only for apps you chose, never stored.
 
 SLEEP AND WAKE
-• Smart wake: rings in light sleep, up to 45 minutes before your time.
+• Smart wake: rings in light sleep, up to 45 minutes before your time. You choose:
+  always ring by then, or only in light sleep.
 • Puzzles, limited snoozes and a "Still up?" check for heavy sleepers.
 • Sleep tracking with charts, score, sleep debt and trends.
 • Optional snoring and sleep-talk detection, analysed on your phone.
@@ -176,7 +177,7 @@ BUILT FOR REAL TRIPS
 • Distance snooze: tap Snooze and it rings again closer in.
 • Smart tracking that saves battery far away and gets precise near your stop.
 • Schedules: once, on a date, or on chosen days, with optional time windows.
-• Five alarm sounds, vibration patterns, rings through silent mode.
+• Six alarm sounds, vibration patterns, rings through silent mode.
 • Stop or snooze right from the notification.
 • Paper and Night themes. Works on phones and tablets, in any orientation.
 
@@ -312,19 +313,22 @@ Then fill in:
    *Create release* > promote the same build.
 3. Review usually takes 1 to 7 days for apps with background location.
 
-## Updating to 1.1.0 (app alarms)
+## Updating to 1.1.0 (from 1.0.0)
 
 1. **Push `docs/` first**: the privacy policy at the public URL must already
-   describe notification access when Google reviews the update.
+   describe notification access and "Try it" when Google reviews the update.
 2. Update the full description (step 5) and the screenshots (`store/screenshots`).
 3. Upload the new `.aab` to a testing track, try app alarms on a real phone,
    then promote it. Release notes, ready to paste:
 
    ```
    New: app alarms. Pick an app, and its notification rings like a real alarm:
-   any notification, only from one person, or only with your words. Set days,
-   hours and a quiet time. Optional and off until you agree; notifications are
-   read on your phone and never stored. The privacy policy and terms are updated.
+   any notification, only from one person, or only with your words, and never from
+   people you leave out. Set days, hours and a quiet time. Optional and off until you agree; notifications are
+   read on your phone and never stored.
+   Smart wake: always ring, or only in light sleep.
+   Clearer tones, two new ones, richer sleep sounds, all permissions in one place.
+   The privacy policy and terms are updated.
    ```
 
 ## After launch

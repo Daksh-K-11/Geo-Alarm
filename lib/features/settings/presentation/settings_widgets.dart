@@ -39,14 +39,18 @@ class SettingHeading extends StatelessWidget {
 
 /// What has to be allowed, as a checklist with a meter.
 class CheckList extends StatelessWidget {
-  const CheckList({required this.checks, super.key});
+  const CheckList({required this.checks, this.optional = false, super.key});
   final List<Check> checks;
+
+  /// Nothing that is on needs these: said calmly, not as a warning.
+  final bool optional;
 
   @override
   Widget build(BuildContext context) {
     final Survey s = Survey.of(context);
     final int ready = checks.where((Check c) => c.ok).length;
     final bool all = ready == checks.length;
+    final Color open = optional ? s.inkMuted : s.signal;
 
     return Panel(
       padding: const EdgeInsets.fromLTRB(20, 18, 16, 8),
@@ -58,7 +62,7 @@ class CheckList extends StatelessWidget {
             children: <Widget>[
               Text(
                 '$ready',
-                style: s.display(48, color: all ? s.live : s.signal),
+                style: s.display(48, color: all ? s.live : open),
               ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 8, left: 4),
@@ -76,9 +80,13 @@ class CheckList extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: StatusTag(
-                        label: all ? 'All systems go' : 'Action needed',
-                        color: all ? s.live : s.signal,
-                        pulsing: !all,
+                        label: all
+                            ? 'All systems go'
+                            : optional
+                                ? 'Optional'
+                                : 'Action needed',
+                        color: all ? s.live : open,
+                        pulsing: !all && !optional,
                       ),
                     ),
                   ),
@@ -108,7 +116,11 @@ class CheckList extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           for (int i = 0; i < checks.length; i++)
-            CheckRow(check: checks[i], last: i == checks.length - 1),
+            CheckRow(
+              check: checks[i],
+              last: i == checks.length - 1,
+              optional: optional,
+            ),
         ],
       ),
     );
@@ -126,10 +138,16 @@ class Check {
 }
 
 class CheckRow extends StatelessWidget {
-  const CheckRow({required this.check, required this.last, super.key});
+  const CheckRow({
+    required this.check,
+    required this.last,
+    this.optional = false,
+    super.key,
+  });
 
   final Check check;
   final bool last;
+  final bool optional;
 
   @override
   Widget build(BuildContext context) {
@@ -155,13 +173,25 @@ class CheckRow extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: check.ok ? s.live : Colors.transparent,
-                border:
-                    check.ok ? null : Border.all(color: s.signal, width: 1.5),
+                border: check.ok
+                    ? null
+                    : Border.all(
+                        color: optional ? s.inkMuted : s.signal,
+                        width: 1.5,
+                      ),
               ),
               child: Icon(
-                check.ok ? Icons.check_rounded : Icons.priority_high_rounded,
+                check.ok
+                    ? Icons.check_rounded
+                    : optional
+                        ? Icons.remove_rounded
+                        : Icons.priority_high_rounded,
                 size: 15,
-                color: check.ok ? s.onLive : s.signal,
+                color: check.ok
+                    ? s.onLive
+                    : optional
+                        ? s.inkMuted
+                        : s.signal,
               ),
             ),
           ),
@@ -173,8 +203,12 @@ class CheckRow extends StatelessWidget {
                 Text(check.label, style: s.sans(15, weight: FontWeight.w600)),
                 const SizedBox(height: 1),
                 Text(
-                  check.hint.toUpperCase(),
-                  style: s.mono(9.5, color: s.inkFaint),
+                  check.hint,
+                  style: s.sans(
+                    13,
+                    weight: FontWeight.w400,
+                    color: s.inkMuted,
+                  ),
                 ),
               ],
             ),
@@ -187,14 +221,14 @@ class CheckRow extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                 decoration: BoxDecoration(
-                  color: s.signal,
+                  color: optional ? s.raised : s.signal,
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: Text(
                   'FIX',
                   style: s.mono(
                     10.5,
-                    color: s.onSignal,
+                    color: optional ? s.ink : s.onSignal,
                     weight: FontWeight.w700,
                   ),
                 ),

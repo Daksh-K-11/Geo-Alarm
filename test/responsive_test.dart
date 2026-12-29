@@ -145,7 +145,7 @@ void main() {
       dark: false,
       textScale: 1.3,
     );
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
       await tester.tap(find.text('Next'));
       for (int k = 0; k < 4; k++) {
         await tester.pump(const Duration(milliseconds: 300));

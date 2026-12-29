@@ -28,7 +28,7 @@ class LegalInfo {
   /// competent courts in India, wherever that is.
   static const String courtCity = '';
 
-  static const String effectiveDate = '28 December 2026';
+  static const String effectiveDate = '29 December 2026';
 
   static const String googleMapsTermsUrl =
       'https://maps.google.com/help/terms_maps/';
@@ -119,7 +119,9 @@ LegalDocument privacyPolicy() => LegalDocument(
               'list is not kept or sent; only the apps you pick are saved '
               'with your alarm.',
           'Notifications are read only while at least one app alarm is '
-              'switched on. You can withdraw your consent at any time, as '
+              'switched on, and for a moment when you tap "Try it" to test an '
+              'app alarm against what that app is showing; you then see only '
+              'how many would ring. You can withdraw your consent at any time, as '
               'easily as you gave it: Settings > App alarms > "Stop reading '
               'notifications", or Android\'s "Notification access". The rest '
               'of the app keeps working.',
@@ -287,7 +289,9 @@ LegalDocument termsOfUse() => LegalDocument(
               'app. It can ring late, for the wrong notification, or not at '
               'all.',
           'An alarm set to ring only in earphones makes no sound when none '
-              'are connected.',
+              'are connected. A wake alarm set to ring only in light sleep '
+              'may not ring at all: that is what you choose with it, and '
+              'light sleep is only estimated from movement.',
           'Do not rely on the app as your only way to wake up, take '
               'medicine, catch a train or flight, or remember anything where '
               'missing it could cause harm or loss. Set a second alarm on '

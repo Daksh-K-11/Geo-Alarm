@@ -31,6 +31,13 @@ const List<_Topic> _topics = <_Topic>[
             'you set. Without tracking it rings exactly on time.',
       ),
       (
+        'Always ring, or only in light sleep',
+        'You choose for each alarm. "Only in light sleep" lets you sleep on '
+            'if you are in deep sleep all the way, and leaves a notice. If the '
+            'night was not tracked, it rings on time. Not for anything you '
+            'cannot miss.',
+      ),
+      (
         'Puzzles',
         'Sums, sheep, a pattern, a sentence or shaking: solve it to stop the '
             'alarm. Every puzzle can be swapped for sums.',
@@ -86,8 +93,15 @@ const List<_Topic> _topics = <_Topic>[
       (
         'Set one',
         'Pick the app, then what counts: any notification, one from a '
-            'person or group, or one with certain words. Capitals and accents '
-            'do not matter.',
+            'person or group, or one with certain words. Capitals, accents '
+            'and word order do not matter; "quotes" find exactly those words. '
+            '"Try it" checks it against what the app is showing now.',
+      ),
+      (
+        'Mails',
+        'A notification holds only the beginning of a mail, about 1,000 '
+            'characters. Choose words from the sender, the subject or the '
+            'first lines.',
       ),
       (
         'Not all day',
@@ -183,7 +197,7 @@ const List<_Topic> _topics = <_Topic>[
   _Topic(
     Icons.volume_up_outlined,
     'If an alarm did not ring',
-    'Settings, "For every alarm", shows what is missing.',
+    'Settings, "Permissions", shows what is missing and fixes it.',
     <(String, String)>[
       (
         'Silent mode and Do Not Disturb',

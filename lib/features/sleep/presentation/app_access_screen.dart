@@ -189,7 +189,8 @@ class _AppAccessScreenState extends ConsumerState<AppAccessScreen>
                   ),
                   point(
                     Icons.toggle_off_outlined,
-                    'Only while an app alarm is on. Stop it any time in '
+                    'Only while an app alarm is on, or when you tap "Try '
+                    'it". Stop it any time in '
                     'Settings > App alarms.',
                   ),
                   point(

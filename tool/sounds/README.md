@@ -5,6 +5,8 @@ lib/core/constants/app_constants.dart):
   radar.wav    synthesised by tool/sounds/generate_tones.dart
   siren.wav    synthesised by tool/sounds/generate_tones.dart
   chime.wav    synthesised by tool/sounds/generate_tones.dart
+  marimba.wav  synthesised by tool/sounds/generate_tones.dart
+  daybreak.wav synthesised by tool/sounds/generate_tones.dart
 
 The .wav tones are generated from code (no samples, no third-party audio), so
 there is no licence to track. Regenerate with:

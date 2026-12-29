@@ -12,6 +12,8 @@ import '../../features/alarms/presentation/alarm_ring_screen.dart';
 import '../../features/alarms/presentation/home_screen.dart';
 import '../../features/location/presentation/map_picker_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/settings/application/readiness.dart';
+import '../../features/settings/presentation/permissions_screen.dart';
 import '../../features/settings/presentation/place_settings_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/sleep/application/sleep_controller.dart';
@@ -45,6 +47,7 @@ class AppRoutes {
   static const String wakeRing = '/wake';
   static const String nightClock = '/night-clock';
   static const String sleepSettings = '/settings/sleep';
+  static const String permissions = '/settings/permissions';
   static const String placeSettings = '/settings/places';
   static const String appAccess = '/app-access';
   static const String licences = '/legal/licences';
@@ -226,6 +229,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: AppRoutes.help,
         builder: (_, __) => const HelpScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.permissions,
+        builder: (_, GoRouterState state) => PermissionsScreen(
+          feature: Feature.parse(state.uri.queryParameters['for']),
+        ),
       ),
       GoRoute(
         path: AppRoutes.placeSettings,

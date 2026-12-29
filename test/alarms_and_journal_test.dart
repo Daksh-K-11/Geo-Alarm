@@ -18,6 +18,30 @@ WakeAlarm _again(WakeAlarm a) => WakeAlarm.fromJson(
     );
 
 void main() {
+  test('an app alarm can leave somebody out', () {
+    const AppTrigger family = AppTrigger(
+      package: 'demo.chat',
+      name: 'Chat',
+      match: AppMatch.title,
+      words: <String>['Family'],
+      exceptFrom: <String>['Dad', 'Uncle Raj'],
+    );
+    expect(family.problem, isNull);
+    expect(family.never, 'never from Dad or Uncle Raj');
+    expect(
+      AppTrigger.fromJson(family.toJson()).exceptFrom,
+      <String>['Dad', 'Uncle Raj'],
+    );
+    // Alarms saved before there was such a list.
+    final Map<String, dynamic> old = family.toJson()..remove('exceptFrom');
+    expect(AppTrigger.fromJson(old).exceptFrom, isEmpty);
+    // The same name on both sides could never ring.
+    expect(
+      family.copyWith(words: <String>['dad']).problem,
+      'dad cannot both ring and never ring.',
+    );
+  });
+
   final DateTime now = DateTime(2026, 12, 25, 10);
 
   group('kinds of alarm', () {

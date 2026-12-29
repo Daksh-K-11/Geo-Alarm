@@ -111,8 +111,16 @@ class TabPage extends StatelessWidget {
 }
 
 class PageBody extends StatelessWidget {
-  const PageBody({required this.children, this.top = 14, super.key});
+  const PageBody({
+    required this.children,
+    this.header,
+    this.top = 14,
+    super.key,
+  });
   final List<Widget> children;
+
+  /// Stays in place while the rest scrolls: Back and Save in a long form.
+  final Widget? header;
   final double top;
 
   @override
@@ -126,14 +134,25 @@ class PageBody extends StatelessWidget {
       value: AppTheme.overlayFor(s),
       child: Stack(
         children: <Widget>[
-          ListView(
-            padding: EdgeInsets.fromLTRB(
-              side,
-              safe.top + top,
-              side,
-              safe.bottom + 40,
-            ),
-            children: children,
+          Column(
+            children: <Widget>[
+              if (header != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(side, safe.top + top, side, 10),
+                  child: header,
+                ),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    header == null ? safe.top + top : 0,
+                    side,
+                    safe.bottom + 40,
+                  ),
+                  children: children,
+                ),
+              ),
+            ],
           ),
           Positioned(
             top: 0,

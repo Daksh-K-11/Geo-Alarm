@@ -109,7 +109,7 @@ is a medical device.
   "Not today" for repeating alarms.
 - **Search as you type** (Google Places, debounced, one billed session per
   search), paste coordinates offline, or just tap the map.
-- **Original sounds**: Classic, Radar, Siren and Chime are synthesised from code
+- **Original sounds**: Classic, Radar, Siren, Chime, Marimba and Daybreak are synthesised from code
   (seamless loops, no licences), plus your own file, or vibration only.
 - **Earphones only** (per alarm): with earphones or a headset connected the
   alarm plays only in them, fading in at a safe volume; unplug them mid-ring
@@ -226,7 +226,7 @@ docs/            architecture, Play Store guide, privacy policy, terms
 
 ## Quality
 
-- **442 Dart tests and 19 Kotlin tests**: wake times, sleep analysis, sound
+- **496 Dart tests and 35 Kotlin tests**: wake times, sleep analysis, sound
   synthesis and classification, CSV import, geofence and snooze rules, the tracking planner, the
   database upgrades (real v2 databases), place-search parsing, gesture tests for
   the radius dial, and every main screen rendered on a 320 dp phone with 130 %
@@ -236,7 +236,7 @@ docs/            architecture, Play Store guide, privacy policy, terms
 
 ```bash
 flutter test tool/app_icon/generate_icon_test.dart   # launcher, notification, store icons
-dart run tool/sounds/generate_tones.dart             # Classic, Radar, Siren, Chime
+dart run tool/sounds/generate_tones.dart             # the six alarm tones
 flutter test tool/store/screenshots_test.dart        # store/screenshots, feature graphic
 flutter test tool/legal/export_legal_test.dart       # docs/privacy-policy.md, terms
 flutter test tool/release/release_check_test.dart    # what is still to fill in before a release

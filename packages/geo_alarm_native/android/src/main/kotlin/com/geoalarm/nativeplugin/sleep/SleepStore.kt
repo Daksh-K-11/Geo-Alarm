@@ -45,6 +45,7 @@ class WakeAlarm(val json: JSONObject) {
                 match = t.optString("match"),
                 words = words("words"),
                 except = words("except"),
+                exceptFrom = words("exceptFrom"),
                 days = days,
                 from = minute("from"),
                 to = minute("to"),
@@ -65,6 +66,12 @@ class WakeAlarm(val json: JSONObject) {
     val repeats: Boolean get() = days.isNotEmpty() && dateMillis == null && date == null
     val skipUntil: Long get() = json.optLong("skipUntil", 0)
     val smartMinutes: Int get() = if (isWake) json.optInt("smartMinutes", 0) else 0
+
+    /**
+     * Rings only if light sleep shows in the window before the set time.
+     * See [SmartWake.staysSilent] for when it rings all the same.
+     */
+    val smartOnly: Boolean get() = smartMinutes > 0 && json.optBoolean("smartOnly")
     val toneSource: String get() = json.optString("toneSource", "bundled")
     val tonePath: String? get() = json.optString("tonePath").takeIf { it.isNotEmpty() }
     val rampSeconds: Int get() = json.optInt("rampSeconds", 30)

@@ -1,5 +1,6 @@
 package com.geoalarm.nativeplugin.sleep
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,6 +55,24 @@ class NotifyRuleTest {
         assertTrue(rule.matches("Ana", "hello"))
     }
 
+    @Test fun neverFromSomebody() {
+        val rule = NotifyRule(NotifyRule.ANY, exceptFrom = listOf("Ana", "noreply@shop.com", "राम", " "))
+        assertFalse(rule.matches("ANA (2 messages)", "hi"))
+        assertFalse(rule.matches("Family\nAna", "hi"))
+        assertFalse(rule.matches("Shop\nnoreply@shop.com", "Sale"))
+        assertFalse(rule.matches("राम", "नमस्ते"))
+        // Another name that only begins the same, or Ana only mentioned.
+        assertTrue(rule.matches("Anand", "hi"))
+        assertTrue(rule.matches("Mum", "Ana says hi"))
+        // It wins over who or what should ring.
+        val family = NotifyRule(NotifyRule.TITLE, words = listOf("Family"), exceptFrom = listOf("Dad"))
+        assertTrue(family.matches("Family\nMum", "dinner"))
+        assertFalse(family.matches("Family\nDad", "dinner"))
+        val urgent = NotifyRule(NotifyRule.WORDS, words = listOf("urgent"), exceptFrom = listOf("Newsletter"))
+        assertFalse(urgent.matches("Newsletter", "urgent offer"))
+        assertTrue(urgent.matches("Boss", "urgent"))
+    }
+
     @Test fun nothingToLookForNeverMatches() {
         assertFalse(NotifyRule(NotifyRule.WORDS).matches("a", "b"))
         assertFalse(NotifyRule(NotifyRule.WORDS, listOf("", " ")).matches("a", "b"))
@@ -94,18 +113,65 @@ class NotifyRuleTest {
         assertTrue(rule.rested(rang, rang - 3_600_000))
     }
 
-    @Test fun repeats() {
-        val guard = RepeatGuard(limit = 2)
-        assertFalse(guard.isRepeat("a", "Ana", "ok", 1))
-        assertTrue(guard.isRepeat("a", "Ana", "ok", 1))
-        // The same words sent again are a new message.
-        assertFalse(guard.isRepeat("a", "Ana", "ok", 2))
-        assertFalse(guard.isRepeat("a", "Ana", "bye", 2))
-        guard.forget("a")
-        assertFalse(guard.isRepeat("a", "Ana", "bye", 2))
+    private fun words(vararg w: String) = NotifyRule(NotifyRule.WORDS, words = w.toList())
+
+    @Test fun severalWordsInAnyOrderButCloseTogether() {
+        val rule = words("server down")
+        assertTrue(rule.matches("", "The server in Mumbai is down."))
+        assertTrue(rule.matches("", "Down again: your server"))
+        assertFalse(rule.matches("", "The observer looks down"))
+        val far = "server " + "and more ".repeat(20) + "down"
+        assertFalse(rule.matches("", far))
+        assertTrue(words("interview scheduled").matches("HR", "Hi, we have scheduled your interview for Monday"))
+    }
+
+    @Test fun mailsAreFullOfOddCharacters() {
+        // Zero-width padding, soft hyphens, no-break spaces, curly quotes.
+        assertTrue(words("payment failed").matches("Bank", "Pay\u200bment\u00a0fai\u00adled \u034f\u200c"))
+        assertTrue(words("don't miss").matches("", "Don\u2019t miss it"))
+        assertTrue(words("email").matches("", "New e-mail"))
+        assertTrue(words("5000").matches("", "Rs. 5,000 debited"))
+        assertTrue(words("c++").matches("", "C++ meetup"))
+        assertFalse(words("c++").matches("", "come home"))
+    }
+
+    @Test fun quotesMeanExactlyThat() {
+        assertFalse(words("\"server down\"").matches("", "server is down"))
+        assertTrue(words("\u201cserver down\u201d").matches("", "ALERT: server down!"))
+        assertFalse(words("\"mum\"").matches("", "Mumbai"))
+        assertTrue(words("mum").matches("", "Mumbai"))
+    }
+
+    @Test fun onlyTheExactPhraseSilences() {
+        val rule = NotifyRule(NotifyRule.ANY, except = listOf("test server"))
+        assertFalse(rule.matches("", "The TEST server is down"))
+        assertTrue(rule.matches("", "server down, this is no test"))
+    }
+
+    @Test fun onlyWhatIsNewCounts() {
+        val seen = SeenParts(limit = 2)
+        fun p(text: String, at: Long = 0) = NotifyPart(text, at)
+        assertEquals(listOf("urgent", "hi"), seen.fresh("chat", listOf(p("urgent", 1), p("hi", 2))))
+        // Refreshed: nothing new. One more message: only that one.
+        assertEquals(emptyList<String>(), seen.fresh("chat", listOf(p("urgent", 1), p("hi", 2))))
+        assertEquals(listOf("lunch?"), seen.fresh("chat", listOf(p("urgent", 1), p("hi", 2), p("lunch?", 3))))
+        // The same words sent again are new, with or without a time.
+        assertEquals(listOf("hi"), seen.fresh("chat", listOf(p("urgent", 1), p("hi", 2), p("lunch?", 3), p("hi", 4))))
+        seen.fresh("list", listOf(p("ok")))
+        assertEquals(listOf("ok"), seen.fresh("list", listOf(p("ok"), p("ok"))))
+        seen.forget("list")
+        assertEquals(listOf("ok"), seen.fresh("list", listOf(p("ok"))))
         // Bounded: the oldest is dropped.
-        guard.isRepeat("b", "", "", 1)
-        guard.isRepeat("c", "", "", 1)
-        assertFalse(guard.isRepeat("a", "Ana", "bye", 2))
+        seen.fresh("x", listOf(p("a")))
+        assertEquals(1, seen.fresh("chat", listOf(p("urgent", 1))).size)
+    }
+
+    @Test fun onlyInLightSleep() {
+        // Watched for the whole half hour without a stir: stays silent.
+        assertTrue(SmartWake.staysSilent(58, 30, seesMovement = true))
+        // Phone on the table, tracking started late or restarted: rings.
+        assertFalse(SmartWake.staysSilent(58, 30, seesMovement = false))
+        assertFalse(SmartWake.staysSilent(20, 30, seesMovement = true))
+        assertFalse(SmartWake.staysSilent(0, 0, seesMovement = true))
     }
 }

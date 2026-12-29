@@ -8,10 +8,12 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/survey.dart';
 import '../../../../core/ui/controls.dart';
 import '../../../../core/ui/elements.dart';
+import '../../../../core/ui/info.dart';
 import '../../../../core/utils/time_format.dart';
 import '../../application/sleep_controller.dart';
 import '../../domain/app_trigger.dart';
 import '../../domain/wake_alarm.dart';
+import 'explanations.dart';
 
 final installedAppsProvider = FutureProvider.autoDispose<List<InstalledApp>>(
   (Ref ref) => ref.watch(sleepEngineProvider).installedApps(),
@@ -102,6 +104,8 @@ class AppAlarmRow extends StatelessWidget {
     final String what = '${t.what[0].toUpperCase()}${t.what.substring(1)}';
     final String facts = <String>[
       if (a.label.isNotEmpty) t.name,
+      if (t.never.isNotEmpty)
+        '${t.never[0].toUpperCase()}${t.never.substring(1)}',
       if (a.days.isNotEmpty) a.daysLabel,
       if (!t.allDay) t.hours,
       if (t.once) 'Once',
@@ -330,6 +334,7 @@ class AppTriggerForm extends StatelessWidget {
     required this.summary,
     required this.onPick,
     required this.onChanged,
+    required this.onTry,
     super.key,
   });
   final AppTrigger trigger;
@@ -338,6 +343,10 @@ class AppTriggerForm extends StatelessWidget {
   final String summary;
   final VoidCallback onPick;
   final ValueChanged<AppTrigger> onChanged;
+
+  /// How many notifications of the app are showing, and how many of them
+  /// would ring. Null if Android did not answer.
+  final Future<(int, int)?> Function() onTry;
 
   static const Map<AppMatch, IconData> _icons = <AppMatch, IconData>{
     AppMatch.any: Icons.notifications_none_rounded,
@@ -404,14 +413,18 @@ class AppTriggerForm extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 26),
-        const SectionLabel('Which notifications'),
+        const SectionLabel(
+          'Which notifications',
+          trailing: InfoButton(appAlarmInfo),
+        ),
         const SizedBox(height: 14),
         for (final AppMatch m in AppMatch.values)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _MatchCard(
+            child: ChoiceCard(
               icon: _icons[m]!,
-              match: m,
+              title: m.label,
+              about: m.about,
               selected: m == t.match,
               onTap: () => onChanged(t.copyWith(match: m)),
               child: m == t.match && m != AppMatch.any
@@ -427,11 +440,26 @@ class AppTriggerForm extends StatelessWidget {
           ),
         const SizedBox(height: 10),
         Text(
-          'But never if it says',
+          'But never if it is from',
           style: s.sans(16, weight: FontWeight.w600),
         ),
         Text(
-          'Optional. Any of these keeps it silent.',
+          'Optional. A person, a group or a mail address.',
+          style: s.sans(13, weight: FontWeight.w400, color: s.inkMuted),
+        ),
+        const SizedBox(height: 10),
+        WordsField(
+          words: t.exceptFrom,
+          hint: 'Name',
+          onChanged: (List<String> w) => onChanged(t.copyWith(exceptFrom: w)),
+        ),
+        const SizedBox(height: 22),
+        Text(
+          'And never if it says',
+          style: s.sans(16, weight: FontWeight.w600),
+        ),
+        Text(
+          'Optional. Any of these, exactly as typed, keeps it silent.',
           style: s.sans(13, weight: FontWeight.w400, color: s.inkMuted),
         ),
         const SizedBox(height: 10),
@@ -440,95 +468,108 @@ class AppTriggerForm extends StatelessWidget {
           hint: 'Word or phrase',
           onChanged: (List<String> w) => onChanged(t.copyWith(except: w)),
         ),
+        if (picked) ...<Widget>[
+          const SizedBox(height: 22),
+          _TryIt(trigger: t, onTry: onTry),
+        ],
+        if (t.package == 'com.google.android.gm') ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            'If some mails do not ring: open Gmail, Settings, your account, '
+            'Inbox notifications, and switch on "Notify for every message".',
+            style: s.sans(
+              13,
+              weight: FontWeight.w400,
+              color: s.inkMuted,
+              height: 1.45,
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-class _MatchCard extends StatelessWidget {
-  const _MatchCard({
-    required this.icon,
-    required this.match,
-    required this.selected,
-    required this.onTap,
-    this.child,
-  });
-  final IconData icon;
-  final AppMatch match;
-  final bool selected;
-  final VoidCallback onTap;
-  final Widget? child;
+/// Checks the rule against what the app is showing right now, so nobody has
+/// to wait for the next message to find out.
+class _TryIt extends StatefulWidget {
+  const _TryIt({required this.trigger, required this.onTry});
+  final AppTrigger trigger;
+  final Future<(int, int)?> Function() onTry;
+
+  @override
+  State<_TryIt> createState() => _TryItState();
+}
+
+class _TryItState extends State<_TryIt> {
+  bool _busy = false;
+  String? _answer;
+  bool _good = false;
+
+  @override
+  void didUpdateWidget(_TryIt old) {
+    super.didUpdateWidget(old);
+    // The answer was about another rule.
+    if (!identical(old.trigger, widget.trigger)) _answer = null;
+  }
+
+  Future<void> _try() async {
+    if (widget.trigger.problem case final String problem) {
+      setState(() {
+        _good = false;
+        _answer = problem;
+      });
+      return;
+    }
+    setState(() => _busy = true);
+    (int, int)? found;
+    try {
+      found = await widget.onTry();
+    } catch (_) {}
+    if (!mounted) return;
+    final String app = widget.trigger.name;
+    setState(() {
+      _busy = false;
+      _good = found != null && found.$2 > 0;
+      _answer = switch (found) {
+        null => 'Android did not answer. Try again in a moment.',
+        (0, _) => '$app is not showing a notification right now. Leave one in '
+            'the notification bar, then try again.',
+        (final int all, 0) => all == 1
+            ? 'It would not ring for the one $app is showing.'
+            : 'It would ring for none of the $all $app is showing.',
+        (1, _) => 'Works: it would ring for the one $app is showing.',
+        (final int all, final int hits) =>
+          'Works: it would ring for $hits of the $all $app is showing.',
+      };
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final Survey s = Survey.of(context);
-    return AnimatedContainer(
-      duration: Survey.medium,
-      decoration: BoxDecoration(
-        color: selected ? s.surface : s.ground,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: selected ? s.ink : s.hairline,
-          width: selected ? 1.6 : 1,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SignalButton(
+          label: 'Try it on what is showing now',
+          tone: SignalButtonTone.ghost,
+          height: 50,
+          busy: _busy,
+          onPressed: _try,
         ),
-      ),
-      child: AnimatedSize(
-        duration: Survey.medium,
-        curve: Survey.settle,
-        alignment: Alignment.topCenter,
-        child: Column(
-          children: <Widget>[
-            Semantics(
-              selected: selected,
-              inMutuallyExclusiveGroup: true,
-              child: PressScale(
-                onTap: onTap,
-                semanticLabel: '${match.label}. ${match.about}',
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(icon, color: selected ? s.signal : s.inkMuted),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              match.label,
-                              style: s.sans(16, weight: FontWeight.w600),
-                            ),
-                            Text(
-                              match.about,
-                              style: s.sans(
-                                13,
-                                weight: FontWeight.w400,
-                                color: s.inkMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Icon(
-                        selected
-                            ? Icons.radio_button_checked_rounded
-                            : Icons.radio_button_off_rounded,
-                        color: selected ? s.signal : s.inkFaint,
-                      ),
-                    ],
-                  ),
-                ),
+        if (_answer case final String answer)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                answer,
+                style: s.sans(14.5, color: _good ? s.live : s.caution),
               ),
             ),
-            if (child != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: child,
-              ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }

@@ -8,6 +8,8 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/survey.dart';
 import '../../../core/ui/controls.dart';
 import '../../../core/ui/elements.dart';
+import '../../../core/ui/info.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/sleep_controller.dart';
 import '../domain/sleep_state.dart';
 import '../domain/wake_alarm.dart';
@@ -15,6 +17,7 @@ import 'sleep_shell.dart';
 import 'widgets/alarm_widgets.dart';
 import 'widgets/app_widgets.dart';
 import 'widgets/charts.dart';
+import 'widgets/explanations.dart';
 
 /// Plain alarms, alarms set off by other apps, and reminders: nothing to do
 /// with sleep.
@@ -82,7 +85,7 @@ class _AlarmsScreenState extends ConsumerState<AlarmsScreen>
 
     return TabPage(
       children: <Widget>[
-        Text('Alarms', style: s.display(48)),
+        const TabTitle('Alarms'),
         Text(
           next == null
               ? appsOn > 0
@@ -120,8 +123,15 @@ class _AlarmsScreenState extends ConsumerState<AlarmsScreen>
         ),
         const SizedBox(height: 32),
         SectionLabel(
-          'When an app notifies you',
-          trailing: Text('$appsOn ON', style: s.mono(11)),
+          'App alarms',
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text('$appsOn ON', style: s.mono(11)),
+              const SizedBox(width: 4),
+              const InfoButton(appAlarmInfo),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         if (appsOn > 0 && !snap.appAccess.ready)

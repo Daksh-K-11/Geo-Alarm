@@ -7,6 +7,7 @@ import '../../../core/theme/survey.dart';
 import '../../../core/ui/controls.dart';
 import '../../../core/ui/elements.dart';
 import '../../../core/utils/time_format.dart';
+import '../../settings/presentation/settings_button.dart';
 import '../application/sleep_controller.dart';
 import '../domain/sleep_night.dart';
 import '../domain/sleep_state.dart';
@@ -77,7 +78,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
 
     return TabPage(
       children: <Widget>[
-        Text('Journal', style: s.display(48)),
+        const TabTitle('Journal'),
         const SizedBox(height: 18),
         if (nights.isEmpty) ...<Widget>[
           Text(
